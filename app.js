@@ -1,5 +1,5 @@
 window.__ktvBooted = true;
-const DEFAULT_YT_API_KEY = 'AIzaSyDUznSE7aFbggU6kXuFLA1rW3rhIYsz6XQ';
+const DEFAULT_YT_API_KEY = 'AIzaSyDmxjT_desPMUBozi-KxRjGANhXl_hjlPg';
 
 const safeStorage = {
   get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } },
@@ -7,7 +7,7 @@ const safeStorage = {
 };
 function safeJson(k, fb) { try { const r = safeStorage.get(k, ''); return r ? JSON.parse(r) : fb; } catch { return fb; } }
 let channel = { postMessage: () => {}, onmessage: null };
-try { if ('BroadcastChannel' in window && location.protocol.startsWith('http')) channel = new BroadcastChannel('chromektv_pro_v8'); } catch {}
+try { if ('BroadcastChannel' in window && location.protocol.startsWith('http')) channel = new BroadcastChannel('chromektv_pro_v9'); } catch {}
 
 const params = new URLSearchParams(location.search);
 const IS_TV_MODE = params.get('mode') === 'tv';
@@ -18,18 +18,20 @@ const IS_HTTP = location.protocol === 'http:' || location.protocol === 'https:';
 try {
   const iconUri = document.getElementById('app-favicon').href;
   const manifest = {
-    name: 'ChromeKTV PRO v8.0', short_name: 'ChromeKTV', start_url: location.pathname || '/', display: 'standalone',
-    background_color: '#05070e', theme_color: '#05070e',
+    name: 'ChromeKTV PRO v9.0', short_name: 'ChromeKTV', start_url: location.pathname || '/', display: 'standalone',
+    background_color: '#050711', theme_color: '#050711',
     icons: [{ src: iconUri, sizes: '192x192', type: 'image/svg+xml' }, { src: iconUri, sizes: '512x512', type: 'image/svg+xml' }]
   };
   document.getElementById('pwa-manifest').href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
 } catch {}
 
 let ytReady = false, localPlayer = null, tvPlayer = null, tvWindow = null, isTvConnected = false;
+let appMode = safeStorage.get('ktv_app_mode', 'karaoke'); // 'karaoke' | 'music'
+let shuffleMode = false, repeatMode = 'off', tvLoungeMode = false;
 let isMuted = false, isPaused = false, isSeeking = false, enableScore = true, autoDim = true, dynAccent = true, duetMode = false;
 let musicVol = 100, sfxVol = 85, micVol = 80, duckTimer = null, playbackRate = 1, pitchSemi = 0;
 let ytQuality = safeStorage.get('ktv_yt_quality', 'hd720');
-let searchFilter = 'karaoke', currentAudioMode = 'stereo', audioRouter = null, analyserNode = null;
+let searchFilter = appMode === 'music' ? '' : 'karaoke', currentAudioMode = 'stereo', audioRouter = null, analyserNode = null;
 let micStream = null, micCtx = null, micGain = null;
 let loopA = null, loopB = null, activeTab = 'yt', dragIdx = null, visRunning = false;
 let introOffsetSec = Number(safeStorage.get('ktv_intro_sec', '0')), outroCutSec = Number(safeStorage.get('ktv_outro_sec', '0'));
@@ -64,10 +66,56 @@ function setGuestSongLimit(val) { maxSongsPerGuest = Number(val); safeStorage.se
 function onRemoteSingerInput(val) { safeStorage.set('ktv_rem_singer', val); renderRemoteQueue(lastRemQueue); }
 function setYtQuality(q) { ytQuality = q; safeStorage.set('ktv_yt_quality', q); if (isTvConnected) sendToTv({ type:'SET_QUALITY', quality:q }); else if (localPlayer?.setPlaybackQuality) try { localPlayer.setPlaybackQuality(q); } catch {} showToast(`⚡ Kualiti: ${q==='hd720'?'720p HD':'480p'}`); }
 function sendToTv(payload) { channel.postMessage(payload); tvConns.forEach(c => { if (c.open) c.send(payload); }); }
+function sendToAllTvs(payload) { sendToTv(payload); }
+function sendOsdToTv(text) { if (isTvConnected) sendToTv({ type: 'TV_OSD', text }); }
+
+function toggleAppMode() {
+  appMode = appMode === 'karaoke' ? 'music' : 'karaoke';
+  safeStorage.set('ktv_app_mode', appMode);
+  updateAppModeUI();
+  if (appMode === 'music') {
+    setSearchFilter('');
+    if (currentAudioMode !== 'stereo') { currentAudioMode = 'stereo'; applyAudioMatrix('stereo'); if (isTvConnected) sendToTv({ type:'SET_AUDIO_MODE', mode:'stereo' }); }
+    showToast('🎧 Mod Dengar Lagu (Lounge) Aktif!');
+  } else {
+    setSearchFilter('karaoke');
+    if (tvLoungeMode) toggleTvLoungeMode();
+    showToast('🎤 Mod Karaoke Aktif!');
+  }
+  sendToTv({ type: 'SET_APP_MODE', mode: appMode });
+  sendOsdToTv(appMode === 'music' ? '🎧 MOD DENGAR LAGU' : '🎤 MOD KARAOKE');
+  syncTvTicker(); broadcastStateToRemotes();
+}
+function updateAppModeUI() {
+  const b = document.getElementById('btn-app-mode'); if (!b) return;
+  b.textContent = appMode === 'music' ? '🎧 Mod Dengar Lagu' : '🎤 Mod Karaoke';
+  b.className = appMode === 'music' ? 'btn-cyan btn-sm' : 'btn-primary btn-sm';
+}
+function toggleShuffleMode() {
+  shuffleMode = !shuffleMode;
+  document.getElementById('btn-shuffle')?.classList.toggle('active-circ', shuffleMode);
+  showToast(shuffleMode ? '🔀 Shuffle ON' : '🔀 Shuffle OFF');
+  sendOsdToTv(shuffleMode ? '🔀 SHUFFLE ON' : '🔀 SHUFFLE OFF');
+}
+function cycleRepeatMode() {
+  const modes = ['off', 'one', 'all'];
+  repeatMode = modes[(modes.indexOf(repeatMode) + 1) % modes.length];
+  const btn = document.getElementById('btn-repeat'), lbl = document.getElementById('lbl-repeat');
+  btn?.classList.toggle('active-circ', repeatMode !== 'off');
+  if (lbl) lbl.textContent = repeatMode === 'one' ? 'Ulang 1' : repeatMode === 'all' ? 'Semua' : 'Repeat';
+  showToast(`🔁 Repeat: ${repeatMode.toUpperCase()}`);
+}
+function toggleTvLoungeMode() {
+  tvLoungeMode = !tvLoungeMode;
+  const b = document.getElementById('btn-tv-lounge');
+  if (b) { b.textContent = tvLoungeMode ? '🎧 Skrin TV: Cover Lounge' : '🎧 Skrin TV: Video MV'; b.classList.toggle('btn-active', tvLoungeMode); }
+  sendToTv({ type: 'SET_LOUNGE', enabled: tvLoungeMode });
+  sendOsdToTv(tvLoungeMode ? '🎧 COVER LOUNGE' : '📺 VIDEO MV PENUH');
+}
 
 function runOpeningChecks() {
   setTimeout(() => document.getElementById('chk-audio')?.classList.add('ready'), 250);
-  setTimeout(() => { const p = document.getElementById('chk-api'); if(p){ p.textContent = getApiKey() ? '🔍 API & Katalog ✓' : '🔍 Offline Ready ✓'; p.classList.add('ready'); } }, 600);
+  setTimeout(() => { const p = document.getElementById('chk-api'); if(p){ p.textContent = '📢 PA & Katalog ✓'; p.classList.add('ready'); } }, 600);
   setTimeout(() => document.getElementById('chk-sync')?.classList.add('ready'), 950);
 }
 window.dismissOpening = function(chime = false) {
@@ -101,13 +149,14 @@ function waitForPeer(cb, t = 0) { if (typeof Peer !== 'undefined') return cb(); 
 
 function initHostUI() {
   if (typeof initEnterpriseModule === 'function') initEnterpriseModule();
+  updateAppModeUI();
+  setSearchFilter(appMode === 'music' ? '' : 'karaoke');
   document.getElementById('inp-buffer-sec').value = String(bufferCountdownSec);
   document.getElementById('sel-ticker-mode').value = tickerMode;
   document.getElementById('sel-yt-quality').value = ytQuality;
   updateTickerControlsUI(); updateRoomStatusUI(); renderQueue(); renderFavorites(); renderLeaderboard(); renderPlayedLog(); renderAddons(); renderBillingSummary();
   setupSeekbar(); startHostClockTimer();
   document.addEventListener('keydown', handleHostShortcuts);
-  try { new IntersectionObserver(ents => updateMiniPlayerVisibility(!ents[0].isIntersecting), { threshold: 0.1 }).observe(document.getElementById('player-stage')); } catch {}
 }
 
 function handleHostShortcuts(e) {
@@ -116,9 +165,10 @@ function handleHostShortcuts(e) {
   else if (e.key.toLowerCase() === 'n') playNextInQueue(true);
   else if (e.key.toLowerCase() === 'm') toggleMute();
   else if (e.key.toLowerCase() === 't') toggleTvTicker();
+  else if (e.key.toLowerCase() === 'p') togglePaTalkover();
   else if (e.key.toLowerCase() === 'f') toggleStageMode();
-  else if (e.code === 'ArrowUp') { e.preventDefault(); const v = Math.min(100, musicVol + 5); document.getElementById('vol-music').value = v; setMusicVolume(v); showToast(`🔊 Volume: ${v}%`); }
-  else if (e.code === 'ArrowDown') { e.preventDefault(); const v = Math.max(0, musicVol - 5); document.getElementById('vol-music').value = v; setMusicVolume(v); showToast(`🔉 Volume: ${v}%`); }
+  else if (e.code === 'ArrowUp') { e.preventDefault(); const v = Math.min(100, musicVol + 5); document.getElementById('vol-music').value = v; setMusicVolume(v); sendOsdToTv(`🔊 VOL ${v}%`); }
+  else if (e.code === 'ArrowDown') { e.preventDefault(); const v = Math.max(0, musicVol - 5); document.getElementById('vol-music').value = v; setMusicVolume(v); sendOsdToTv(`🔉 VOL ${v}%`); }
   else if (['1','2','3','4'].includes(e.key)) triggerSfx({'1':'applause','2':'cheer','3':'drum','4':'airhorn'}[e.key]);
 }
 
@@ -142,7 +192,6 @@ window.onYouTubeIframeAPIReady = function() {
   }
 };
 
-// PIN SECURITY
 function openHostAction(fn) {
   pinHardLock = false; document.getElementById('pin-modal-title').textContent = '🔒 Pengesahan PIN Hos';
   document.getElementById('pin-modal-desc').textContent = 'Masukkan PIN Hos untuk akses tetapan/tindakan ini.';
@@ -161,7 +210,7 @@ function updatePinDots() { document.getElementById('pin-dots').textContent = pin
 function pinSubmit() { if (pinEntry === hostPin) { const cb = pinCallback; closePinModal(); if (cb) cb(); } else { pinClear(); showToast('❌ PIN Hos tidak sah!'); } }
 function closePinModal() { if (!pinHardLock || pinEntry === hostPin) document.getElementById('pin-modal').classList.remove('open'); }
 
-// TICKER MODES & SMART TEXT
+// SMART ROTATING TICKER (UPCOMING, BAKI JAM, BIL, TOP PENYANYI, PROMO KEDAI)
 function setTickerMode(mode) { tickerMode = mode; safeStorage.set('ktv_ticker_mode', mode); document.getElementById('sel-ticker-mode').value = mode; updateTickerControlsUI(); syncTvTicker(); }
 function toggleTvTicker() { tickerVisible = !tickerVisible; safeStorage.set('ktv_ticker_vis', tickerVisible?'1':'0'); updateTickerControlsUI(); sendToTv({ type:'SET_TICKER_VIS', visible:tickerVisible }); showToast(tickerVisible ? '👁️ Ticker TV Dipaparkan' : '🙈 Ticker TV Disembunyikan'); }
 function updateTickerControlsUI() { const btn = document.getElementById('btn-ticker-vis'); if (btn) { btn.classList.toggle('btn-active', tickerVisible); btn.textContent = tickerVisible ? '👁️ Ticker' : '🙈 Ticker'; } }
@@ -171,23 +220,40 @@ function buildSmartTickerText() {
   if (queue.length > 0) {
     const nxt = `⏭ SETERUSNYA: ${queue[0].title} (🎤 ${queue[0].singer2 ? queue[0].singer+' & '+queue[0].singer2 : (queue[0].singer || 'Penyanyi')})`;
     const more = queue.slice(1, 3).map((s, i) => `${i + 2}. ${s.title} (${s.singer || 'Penyanyi'})`).join('  |  ');
-    upStr = more ? `${nxt}   •   GILIRAN BERIKUTNYA: ${more}` : nxt;
-  } else upStr = `🎤 GILIRAN KOSONG — Imbas Kod QR di skrin atau maklumkan hos untuk meminta lagu kegemaran anda!`;
-  const b = computeBill(), endStr = sessionEnd ? new Date(sessionEnd).toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' }) : 'Tanpa Had';
-  const billStr = `🧾 BIL: RM ${b.grandTotal.toFixed(2)} (Sesi RM${b.baseCharge.toFixed(2)} + Tambah ${extendedMins}m RM${b.extCharge.toFixed(2)} + Add-on RM${b.addonCharge.toFixed(2)})  •  ⏰ TAMAT: ${endStr}`;
+    upStr = more ? `${nxt}   •   BERIKUTNYA: ${more}` : nxt;
+  } else {
+    upStr = appMode === 'music'
+      ? `🎧 MOD DENGAR LAGU — Imbas Kod QR di penjuru atas untuk tambah lagu kegemaran anda!`
+      : `🎤 GILIRAN KARAOKE KOSONG — Imbas Kod QR di skrin untuk minta lagu!`;
+  }
+
+  const b = computeBill();
+  let remStr = 'Tanpa Had';
+  if (sessionEnd > 0) {
+    const remSec = Math.max(0, Math.floor((sessionEnd - Date.now()) / 1000));
+    const rh = Math.floor(remSec / 3600), rm = Math.floor((remSec % 3600) / 60);
+    remStr = rh > 0 ? `${rh} jam ${rm} minit` : `${rm} minit`;
+  }
+  const endStr = sessionEnd ? new Date(sessionEnd).toLocaleTimeString('ms-MY', { hour:'2-digit', minute:'2-digit' }) : 'Tanpa Had';
+  const billStr = `⏳ BAKI: ${remStr} (Tamat ${endStr})  •  🧾 BIL: RM ${b.grandTotal.toFixed(2)} (Sesi RM${b.baseCharge.toFixed(2)} + Tambah RM${b.extCharge.toFixed(2)} + Add-on RM${b.addonCharge.toFixed(2)})`;
+
+  const topArr = Object.values(leaderboard).sort((a,b) => b.best - a.best).slice(0, 2);
+  const topStr = topArr.length ? `🏆 TOP PENYANYI: ${topArr.map((t,i)=>`${i===0?'#1':'#2'} ${t.name} (${t.best})`).join(' | ')}` : '';
+  const shopInfo = `🏪 ${typeof shopName!=='undefined'?shopName:'CHROMEKTV'}: ${typeof shopPromo!=='undefined'?shopPromo:''}  •  📶 Wi-Fi: ${typeof shopWifi!=='undefined'?shopWifi:''}`;
   const noteStr = customTickerNote ? `  ✦  📢 ${customTickerNote}` : '';
+
   if (tickerMode === 'upcoming') return `${upStr}${noteStr}`;
   if (tickerMode === 'billing') return `${billStr}${noteStr}`;
-  return `${upStr}   ✦   ${billStr}${noteStr}`;
+  return [upStr, billStr, topStr, shopInfo].filter(Boolean).join('   ✦   ') + noteStr;
 }
 function syncTvTicker() { sendToTv({ type: 'TICKER_UPDATE', text: buildSmartTickerText(), mode: tickerMode, visible: tickerVisible }); }
 
-// ROOM STATUS, SESSION TIMER & BILLING
+// ROOM STATUS, SESSION TIMER & SLEEP TIMER
 function setRoomStatus(st) { roomStatus = st; safeStorage.set('ktv_room_status', st); updateRoomStatusUI(); if (typeof saveCurrentRoomSnapshot === 'function') saveCurrentRoomSnapshot(); syncTvStandbyData(); syncTvTicker(); broadcastStateToRemotes(); }
 function updateRoomStatusUI() {
   const pill = document.getElementById('room-status-pill'); if (!pill) return;
-  const cfg = { IDLE:{txt:'⚪ Idle',cls:'status-pill'}, ACTIVE:{txt:'🟢 Active',cls:'status-pill online'}, EXTEND:{txt:'🟡 Extend',cls:'status-pill extend'}, ENDED:{txt:'🔴 Ended',cls:'status-pill warn'} }[roomStatus] || {txt:'⚪ Idle',cls:'status-pill'};
-  pill.textContent = cfg.txt; pill.className = cfg.cls;
+  const cfg = { IDLE:{txt:'⚪ Idle'}, ACTIVE:{txt:'🟢 Active'}, EXTEND:{txt:'🟡 Extend'}, ENDED:{txt:'🔴 Ended'} }[roomStatus] || {txt:'⚪ Idle'};
+  pill.textContent = cfg.txt;
 }
 
 function startOrUpdateSession() {
@@ -202,24 +268,22 @@ function startOrUpdateSession() {
   safeStorage.set('ktv_booked_mins', String(bookedMins)); safeStorage.set('ktv_extended_mins', '0');
   setRoomStatus('ACTIVE'); sendToTv({ type: 'CLEAR_TIME_UP' }); renderBillingSummary(); showToast(`▶ Sesi "${eventName}" dimulakan!`);
 }
-
 function extendSession(mins) {
   const base = (sessionEnd && sessionEnd > Date.now()) ? sessionEnd : Date.now();
   sessionEnd = base + mins * 60000; if (!sessionStartMs) sessionStartMs = Date.now();
   extendedMins += mins; warn10Done = false; warn5Done = false; timeUpHandled = false;
   safeStorage.set('ktv_session_start', String(sessionStartMs)); safeStorage.set('ktv_session_end', String(sessionEnd)); safeStorage.set('ktv_extended_mins', String(extendedMins));
-  setRoomStatus('EXTEND'); sendToTv({ type: 'CLEAR_TIME_UP' }); renderBillingSummary(); showToast(`⏱️ Masa ditambah +${mins} minit!`);
+  setRoomStatus('EXTEND'); sendToTv({ type: 'CLEAR_TIME_UP' }); renderBillingSummary();
+  sendOsdToTv(`⏱️ +${mins} MINIT`); showToast(`⏱️ Masa ditambah +${mins} minit!`);
 }
-
 function resetFullSession() {
   queue = []; playedLog = []; addons = []; currentSong = null; customTickerNote = '';
   sessionStartMs = 0; sessionEnd = 0; bookedMins = 0; extendedMins = 0; warn10Done = false; warn5Done = false; timeUpHandled = false;
   ['ktv_queue','ktv_played_log','ktv_addons'].forEach(k => safeStorage.set(k, '[]'));
   ['ktv_session_start','ktv_session_end','ktv_booked_mins','ktv_extended_mins'].forEach(k => safeStorage.set(k, '0'));
   setRoomStatus('IDLE'); renderQueue(); renderPlayedLog(); renderAddons(); renderBillingSummary();
-  playNextInQueue(); sendToTv({ type: 'CLEAR_TIME_UP' }); showToast('🔄 Bilik ditetapkan semula!');
+  playNextInQueue(false); sendToTv({ type: 'CLEAR_TIME_UP' }); showToast('🔄 Bilik ditetapkan semula!');
 }
-
 function triggerTimeUpMode() {
   if (timeUpHandled) return; timeUpHandled = true;
   setRoomStatus('ENDED'); playChime([523, 440, 349], 0.14); showToast('⏰ Masa Sesi Bilik Tamat!');
@@ -232,22 +296,25 @@ function triggerTimeUpMode() {
 function startHostClockTimer() {
   setInterval(() => {
     if (isTvConnected && !tvConns.length && tvWindow?.closed) setTvDisconnected();
+    if (typeof sleepEndMs !== 'undefined' && sleepEndMs > 0 && Date.now() >= sleepEndMs) {
+      sleepEndMs = 0; const sp = document.getElementById('sleep-pill'); if (sp) sp.textContent = '';
+      fadeVolume(musicVol, 0, 1000, () => sendPlayerCmd('pause')); showToast('🌙 Sleep Timer: Muzik dihentikan.');
+    }
     const pill = document.getElementById('session-timer-pill'), b = computeBill();
     let timerText = '⏱️ Tanpa Had', warnLevel = '';
-    if (!sessionEnd) { pill.textContent = timerText; pill.className = 'status-pill'; }
+    if (!sessionEnd) { pill.textContent = timerText; }
     else {
       const rem = Math.max(0, Math.floor((sessionEnd - Date.now()) / 1000));
       const h = Math.floor(rem/3600), m = Math.floor((rem%3600)/60), s = rem%60;
       const endStr = new Date(sessionEnd).toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
       timerText = `⏱️ ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} (Tamat ${endStr})`;
       pill.textContent = `⏱️ ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-      if (rem === 0) { timerText = '⏰ Masa Tamat!'; pill.textContent = timerText; pill.className = 'status-pill warn'; warnLevel = 'warn5'; if (roomStatus !== 'ENDED') triggerTimeUpMode(); }
-      else if (rem <= 300) { pill.className = 'status-pill warn'; warnLevel = 'warn5'; if (!warn5Done) { warn5Done = true; playChime([659, 523], 0.12); showToast('⏰ Baki masa bilik tinggal 5 minit!'); } }
-      else if (rem <= 600) { pill.className = 'status-pill warn10'; warnLevel = 'warn10'; if (!warn10Done) { warn10Done = true; playChime([587], 0.1); showToast('⚠️ Baki masa bilik tinggal 10 minit.'); } }
-      else pill.className = 'status-pill online';
+      if (rem === 0) { timerText = '⏰ Masa Tamat!'; pill.textContent = timerText; warnLevel = 'warn5'; if (roomStatus !== 'ENDED') triggerTimeUpMode(); }
+      else if (rem <= 300) { warnLevel = 'warn5'; if (!warn5Done) { warn5Done = true; playChime([659, 523], 0.12); showToast('⏰ Baki masa bilik tinggal 5 minit!'); } }
+      else if (rem <= 600) { warnLevel = 'warn10'; if (!warn10Done) { warn10Done = true; playChime([587], 0.1); showToast('⚠️ Baki masa bilik tinggal 10 minit.'); } }
     }
     const livePillText = `${timerText}  •  🧾 RM ${b.grandTotal.toFixed(2)}`;
-    if (isTvConnected) sendToTv({ type: 'TIMER_TICK', timerText, livePillText, roomStatus, warnLevel, eventName });
+    if (isTvConnected) sendToTv({ type: 'TIMER_TICK', timerText, livePillText, roomStatus, warnLevel, eventName, appMode });
     remoteConns.forEach(c => { if (c.open) c.send({ type: 'TIMER_TICK', timerText }); });
     if (sessionStartMs && !sessionEnd) renderBillingSummary();
   }, 1000);
@@ -278,7 +345,7 @@ function exportSessionReport(fmt) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Ringkasan_KTV_${new Date().toISOString().slice(0,10)}.${fmt}`; a.click();
 }
 
-// PEERJS (GUEST QR, VIP REMOTE PIN & WIRELESS TV)
+// PEERJS (GUEST QR, REACTIONS, VIP REMOTE & WIRELESS TV)
 function getRemoteUrl() { return `${location.origin}${location.pathname}?remote=${encodeURIComponent(roomId)}`; }
 function getTvWirelessUrl() { return `${location.origin}${location.pathname}?mode=tv&room=${encodeURIComponent(roomId)}`; }
 function rebindHostPeer() {
@@ -291,7 +358,7 @@ function initHostPeer() {
   hostPeer.on('error', err => { if (err.type === 'unavailable-id') { roomId = 'ktv-' + Math.random().toString(36).slice(2, 8); safeStorage.set('ktv_room_id', roomId); initHostPeer(); } });
   hostPeer.on('connection', conn => {
     conn.isTvClient = false; conn.isVipRemote = false; remoteConns.push(conn); updateGuestCount();
-    conn.on('open', () => conn.send({ type: 'STATE', currentSong: slimSong(currentSong), queue: queue.map(slimSong), eventName, theme: currentTheme }));
+    conn.on('open', () => conn.send({ type: 'STATE', currentSong: slimSong(currentSong), queue: queue.map(slimSong), eventName, theme: currentTheme, appMode }));
     conn.on('data', msg => {
       if (msg.type === 'HELLO_TV') { conn.isTvClient = true; remoteConns = remoteConns.filter(c => c !== conn); updateGuestCount(); tvConns.push(conn); setTvConnected(); return; }
       if (conn.isTvClient) { handleTvIncomingMsg(msg); return; }
@@ -314,7 +381,7 @@ function initWirelessTvClient(targetRoom) {
 function sendTvEventToHost(msg) { channel.postMessage(msg); if (tvWirelessConn?.open) tvWirelessConn.send(msg); }
 function slimSong(s) { return s ? { videoId: s.videoId || '', title: s.title, singer: s.singer || '', singer2: s.singer2 || '' } : null; }
 function updateGuestCount() { const p = document.getElementById('remote-count-pill'); p.textContent = `📱 ${remoteConns.length}`; p.classList.toggle('online', remoteConns.length > 0); }
-function broadcastStateToRemotes() { const payload = { type: 'STATE', currentSong: slimSong(currentSong), queue: queue.map(slimSong), eventName, theme: currentTheme }; remoteConns.forEach(c => { if (c.open) c.send(payload); }); }
+function broadcastStateToRemotes() { const payload = { type: 'STATE', currentSong: slimSong(currentSong), queue: queue.map(slimSong), eventName, theme: currentTheme, appMode }; remoteConns.forEach(c => { if (c.open) c.send(payload); }); }
 
 async function handleGuestMessage(conn, msg) {
   if (msg.type === 'AUTH_VIP') {
@@ -324,6 +391,7 @@ async function handleGuestMessage(conn, msg) {
   }
   if (msg.type === 'VIP_CMD' && conn.isVipRemote) { if (msg.action==='mute') toggleMute(); else sendPlayerCmd(msg.action); return; }
   if (msg.type === 'VIP_NEXT' && conn.isVipRemote) { playNextInQueue(true); return; }
+  if (msg.type === 'GUEST_REACT' && msg.emoji) { sendToTv({ type: 'TV_REACT', emoji: String(msg.emoji).slice(0, 4) }); return; }
 
   if (msg.type === 'ADD_SONG' && msg.song) {
     const guestName = (msg.song.singer || 'Tetamu').trim();
@@ -340,7 +408,7 @@ async function handleGuestMessage(conn, msg) {
     const clean = String(msg.text).slice(0, 70), who = msg.singer ? String(msg.singer).slice(0, 20) : 'Tetamu';
     customTickerNote = `${who}: "${clean}"`; syncTvTicker(); showGuestRequestToast(who, `Ucapan: "${clean}"`);
   }
-  if (msg.type === 'SEARCH') { const res = await fetchYouTubeApi(msg.query, 'karaoke'); if (conn.open) conn.send({ type: 'SEARCH_RESULTS', items: res.items, error: res.error }); }
+  if (msg.type === 'SEARCH') { const res = await fetchYouTubeApi(msg.query, appMode === 'music' ? '' : 'karaoke'); if (conn.open) conn.send({ type: 'SEARCH_RESULTS', items: res.items, error: res.error }); }
 }
 
 function showGuestRequestToast(who, title) {
@@ -374,11 +442,11 @@ function initGuestRemote(targetId) {
     guestConn.on('data', msg => {
       if (msg.type === 'STATE') {
         if (msg.theme) applyTheme(msg.theme);
-        if (msg.eventName) document.getElementById('rem-event-sub').textContent = msg.eventName;
+        if (msg.eventName) document.getElementById('rem-event-sub').textContent = `${msg.eventName} • ${msg.appMode==='music'?'🎧 Lagu Asal':'🎤 Karaoke'}`;
         document.getElementById('rem-now-playing').textContent = msg.currentSong ? `🎵 ${msg.currentSong.title}${msg.currentSong.singer ? ' ('+msg.currentSong.singer+')' : ''}` : 'Tiada lagu dimainkan';
         lastRemQueue = msg.queue || []; renderRemoteQueue(lastRemQueue);
       }
-      if (msg.type === 'VIP_AUTH_OK') { document.getElementById('rem-vip-controls').style.display = 'flex'; const b = document.getElementById('btn-rem-vip'); b.textContent = '👑 VIP Aktif'; b.classList.add('btn-active'); showToast('👑 Kawalan VIP dibuka!'); }
+      if (msg.type === 'VIP_AUTH_OK') { document.getElementById('rem-vip-controls').style.display = 'flex'; const b = document.getElementById('btn-rem-vip'); b.textContent = '👑 VIP'; b.classList.add('btn-active'); showToast('👑 Kawalan VIP dibuka!'); }
       if (msg.type === 'TIMER_TICK') document.getElementById('rem-room-timer').textContent = msg.timerText;
       if (msg.type === 'SEARCH_RESULTS') renderRemoteResults(msg.items || [], msg.error);
       if (msg.type === 'GUEST_ALERT') showToast(msg.text);
@@ -413,15 +481,24 @@ function renderRemoteQueue(q) {
   el.innerHTML = q.map((s, i) => `<div class="local-row" style="${me && (s.singer||'').toLowerCase()===me ? 'border-color:var(--cyan);background:rgba(34,211,238,0.1);' : ''}"><div class="local-row-title">${i+1}. ${escapeHtml(s.title)} ${s.singer ? '('+escapeHtml(s.singer)+')' : ''}</div></div>`).join('');
 }
 
-// AUDIO ENGINE & VISUALIZER
+// AUDIO ENGINE WITH 3-BAND EQ & VISUALIZER
 function initAudioRouter(videoEl) {
   if (audioRouter) return audioRouter;
-  const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaElementSource(videoEl), sp = ctx.createChannelSplitter(2), mg = ctx.createChannelMerger(2);
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(), src = ctx.createMediaElementSource(videoEl);
+  const sp = ctx.createChannelSplitter(2), mg = ctx.createChannelMerger(2);
   const gLL = ctx.createGain(), gLR = ctx.createGain(), gRL = ctx.createGain(), gRR = ctx.createGain();
+  const low = ctx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 120;
+  const mid = ctx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1000;
+  const high = ctx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 8000;
+  window.eqFilters = { low, mid, high };
+
   analyserNode = ctx.createAnalyser(); analyserNode.fftSize = 64;
-  src.connect(sp); sp.connect(gLL,0); gLL.connect(mg,0,0); sp.connect(gLR,0); gLR.connect(mg,0,1); sp.connect(gRL,1); gRL.connect(mg,0,0); sp.connect(gRR,1); gRR.connect(mg,0,1);
-  mg.connect(analyserNode); analyserNode.connect(ctx.destination);
-  audioRouter = { ctx, gLL, gLR, gRL, gRR }; applyAudioMatrix(currentAudioMode); return audioRouter;
+  src.connect(sp); sp.connect(gLL,0); gLL.connect(mg,0,0); sp.connect(gLR,0); gLR.connect(mg,0,1);
+  sp.connect(gRL,1); gRL.connect(mg,0,0); sp.connect(gRR,1); gRR.connect(mg,0,1);
+  mg.connect(low); low.connect(mid); mid.connect(high); high.connect(analyserNode); analyserNode.connect(ctx.destination);
+  audioRouter = { ctx, gLL, gLR, gRL, gRR }; applyAudioMatrix(currentAudioMode);
+  if (typeof applyEqGains === 'function') applyEqGains(typeof eqPreset !== 'undefined' ? eqPreset : 'normal');
+  return audioRouter;
 }
 function applyAudioMatrix(mode) {
   currentAudioMode = mode; if (!audioRouter) return; const { gLL, gLR, gRL, gRR } = audioRouter;
@@ -430,10 +507,12 @@ function applyAudioMatrix(mode) {
   else if (mode === 'right') { gLL.gain.value=0; gLR.gain.value=0; gRL.gain.value=1; gRR.gain.value=1; }
   else if (mode === 'cut') { gLL.gain.value=1; gLR.gain.value=1; gRL.gain.value=-1; gRR.gain.value=-1; }
 }
-const vocalModes = ['stereo','left','right','cut'], vocalLabels = { stereo:'🎙️ Stereo', left:'🎙️ Kiri', right:'🎙️ Kanan', cut:'🎙️ Vocal Cut' };
+const vocalModes = ['stereo','left','right','cut'], vocalLabels = { stereo:'🎙️', left:'🔊L', right:'🔊R', cut:'✂️Cut' };
 function cycleVocalMode() {
   const next = vocalModes[(vocalModes.indexOf(currentAudioMode) + 1) % vocalModes.length];
-  currentAudioMode = next; document.getElementById('btn-vocal-cycle').textContent = vocalLabels[next];
+  currentAudioMode = next;
+  const el = document.getElementById('btn-vocal-cycle'); if (el) el.textContent = vocalLabels[next];
+  sendOsdToTv(`🎙️ VOCAL: ${next.toUpperCase()}`);
   if (currentSong?.source === 'youtube' && next !== 'stereo') showToast('ℹ️ Penapis Vokal berkesan pada Fail Offline.');
   if (isTvConnected) sendToTv({ type: 'SET_AUDIO_MODE', mode: next }); else applyAudioMatrix(next);
 }
@@ -451,11 +530,12 @@ function applyActualVolume(val) { if (localPlayer?.setVolume) try { localPlayer.
 
 function changeKey(delta) {
   pitchSemi = Math.max(-4, Math.min(4, pitchSemi + delta)); updateHudKeyTempo();
+  sendOsdToTv(`🎹 KEY: ${pitchSemi>0?'+':''}${pitchSemi}`);
   if (isTvConnected) sendToTv({ type: 'SET_PITCH', semi: pitchSemi, rate: playbackRate }); else applyPitchTempoOnElement(pitchSemi, playbackRate, 'local');
-  if (currentSong?.source === 'youtube' && delta !== 0) showToast(`🎹 Key: ${pitchSemi>0?'+':''}${pitchSemi} (Tukar nada automatik pada Fail Offline)`);
+  if (currentSong?.source === 'youtube' && delta !== 0) showToast(`🎹 Key: ${pitchSemi>0?'+':''}${pitchSemi} (Nada asal pada Fail Offline)`);
 }
-function changeTempo(delta) { playbackRate = Math.max(0.8, Math.min(1.2, Math.round((playbackRate + delta) * 100) / 100)); updateHudKeyTempo(); if (isTvConnected) sendToTv({ type:'SET_PITCH', semi:pitchSemi, rate:playbackRate }); else applyPitchTempoOnElement(pitchSemi, playbackRate, 'local'); }
-function resetPitchTempo() { pitchSemi = 0; playbackRate = 1; updateHudKeyTempo(); if (isTvConnected) sendToTv({ type:'SET_PITCH', semi:0, rate:1 }); else applyPitchTempoOnElement(0, 1, 'local'); showToast('↺ Key & Tempo asal.'); }
+function changeTempo(delta) { playbackRate = Math.max(0.8, Math.min(1.2, Math.round((playbackRate + delta) * 100) / 100)); updateHudKeyTempo(); sendOsdToTv(`⏱️ TEMPO: ${playbackRate}x`); if (isTvConnected) sendToTv({ type:'SET_PITCH', semi:pitchSemi, rate:playbackRate }); else applyPitchTempoOnElement(pitchSemi, playbackRate, 'local'); }
+function resetPitchTempo() { pitchSemi = 0; playbackRate = 1; updateHudKeyTempo(); sendOsdToTv('↺ KEY & TEMPO ASAL'); if (isTvConnected) sendToTv({ type:'SET_PITCH', semi:0, rate:1 }); else applyPitchTempoOnElement(0, 1, 'local'); showToast('↺ Key & Tempo asal.'); }
 function updateHudKeyTempo() { document.getElementById('hud-key-tempo').textContent = `Key: ${pitchSemi>0?'+':''}${pitchSemi} | ${playbackRate.toFixed(2).replace(/\.00$/,'')}x`; }
 function applyPitchTempoOnElement(semi, rate, prefix) {
   const vid = document.getElementById(`${prefix}-video`), ytObj = prefix === 'tv' ? tvPlayer : localPlayer;
@@ -470,7 +550,6 @@ function wakeVisualizer() {
   function draw() {
     if (isTvConnected || !currentSong || isPaused) { visRunning = false; ctx.clearRect(0, 0, cv.width, cv.height); return; }
     setTimeout(() => requestAnimationFrame(draw), 75);
-    if (cv.width !== cv.clientWidth) cv.width = cv.clientWidth;
     const w = cv.width, h = cv.height; ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--dyn-accent').trim() || '#22d3ee';
     phase += 0.25;
@@ -539,25 +618,25 @@ function applyDynamicAccent(song) {
   const col = palette[Math.abs(h)]; document.documentElement.style.setProperty('--dyn-accent', col);
   if (isTvConnected) sendToTv({ type: 'SET_DYN_ACCENT', color: col });
 }
-function toggleDynamicAccent() { dynAccent = !dynAccent; const b = document.getElementById('btn-dyn-accent'); b.textContent = `✨ Auto-Aksen`; b.classList.toggle('btn-active', dynAccent); applyDynamicAccent(currentSong); }
+function toggleDynamicAccent() { dynAccent = !dynAccent; const b = document.getElementById('btn-dyn-accent'); b.classList.toggle('btn-active', dynAccent); applyDynamicAccent(currentSong); }
 function toggleAutoDim() { autoDim = !autoDim; document.getElementById('btn-autodim')?.classList.toggle('btn-active', autoDim); updateDimState(); }
 function updateDimState() { document.body.classList.toggle('dim-active', autoDim && !!currentSong && !isPaused); }
 function toggleStageMode() { const on = document.body.classList.toggle('stage-full'); document.getElementById('btn-stage').classList.toggle('btn-active', on); }
 
 function startSong(song) {
   cancelAutoNext(); clearLoopAB(); outroTriggered = false; preloadedSongKey = ''; currentSong = song; isPaused = false;
-  if (roomStatus === 'IDLE') { if (!sessionStartMs) { sessionStartMs = Date.now(); safeStorage.set('ktv_session_start', String(sessionStartMs)); } setRoomStatus('ACTIVE'); }
+  if (roomStatus === 'IDLE' && !song.isBgm) { if (!sessionStartMs) { sessionStartMs = Date.now(); safeStorage.set('ktv_session_start', String(sessionStartMs)); } setRoomStatus('ACTIVE'); }
   applyDynamicAccent(song); updateDimState();
   const sLabel = song.singer2 ? `👥 ${song.singer} vs ${song.singer2}` : (song.singer ? `🎤 ${song.singer}` : '');
   const fullLabel = `${song.title}${sLabel ? ' (' + sLabel + ')' : ''}`;
-  const npBadge = document.getElementById('np-status-badge'); npBadge.textContent = 'NOW SINGING'; npBadge.className = 'status-tag live';
+  const npBadge = document.getElementById('np-status-badge'); npBadge.textContent = song.isBgm ? 'BGM LOUNGE' : (appMode === 'music' ? 'MUSIC MODE' : 'NOW SINGING'); npBadge.className = 'status-tag live';
   document.getElementById('np-eq').classList.add('playing');
   document.getElementById('now-playing-title').textContent = fullLabel;
-  document.getElementById('mini-title').textContent = fullLabel;
   broadcastStateToRemotes();
 
-  if (isTvConnected) { sendToTv({ type: 'LOAD_SONG', song, startSec: introOffsetSec, rate: playbackRate, semi: pitchSemi, vol: musicVol, quality: ytQuality }); syncTvTicker(); }
-  else { fadeVolume(0, musicVol, 300); playSongOnElement(song, 'local', introOffsetSec, playbackRate, pitchSemi, ytQuality); wakeVisualizer(); }
+  const targetVol = song.isBgm ? (typeof bgmVol !== 'undefined' ? bgmVol : 40) : musicVol;
+  if (isTvConnected) { sendToTv({ type: 'LOAD_SONG', song, appMode, startSec: introOffsetSec, rate: playbackRate, semi: pitchSemi, vol: targetVol, quality: ytQuality }); syncTvTicker(); }
+  else { fadeVolume(0, targetVol, 300); playSongOnElement(song, 'local', introOffsetSec, playbackRate, pitchSemi, ytQuality); wakeVisualizer(); }
 }
 
 function playSongOnElement(song, prefix, startSec = 0, rate = 1, semi = 0, qual = 'hd720') {
@@ -579,28 +658,34 @@ function playSongOnElement(song, prefix, startSec = 0, rate = 1, semi = 0, qual 
 
 function checkPreloadNext(cur, dur) {
   if (!queue.length || !dur || dur < 15 || (dur - cur) > 10) return;
-  const nxt = queue[0], key = nxt.videoId || nxt.title;
-  if (preloadedSongKey === key) return; preloadedSongKey = key;
+  const nxt = queue[0], key = nxt.videoId || nxt.title; if (preloadedSongKey === key) return; preloadedSongKey = key;
   if (nxt.thumb) { const img = new Image(); img.src = nxt.thumb; }
-  if (nxt.source === 'local' && nxt.blobUrl) {
-    if (isTvConnected) sendToTv({ type: 'PRELOAD_LOCAL', blobUrl: nxt.blobUrl });
-    else document.getElementById('preload-video').src = nxt.blobUrl;
-  }
+  if (nxt.source === 'local' && nxt.blobUrl) { if (isTvConnected) sendToTv({ type: 'PRELOAD_LOCAL', blobUrl: nxt.blobUrl }); else document.getElementById('preload-video').src = nxt.blobUrl; }
 }
 
 function handleVideoError(code) { if (code === 153) return showToast('⚠️ Ralat 153: Buka melalui https:// atau localhost.'); showToast(`⚠️ Video bermasalah (${code}) — Auto-Skip 3s...`); setTimeout(() => playNextInQueue(true), 3000); }
-function handleLocalNaturalEnd() { const res = recordSongOutcome(currentSong); if (enableScore) showToast(res.toastTxt); startAutoNextCountdown(); }
+
+function handleLocalNaturalEnd() {
+  if (currentSong?.isBgm) { playNextInQueue(false); return; }
+  if (repeatMode === 'one' && currentSong) { startSong(currentSong); return; }
+  if (repeatMode === 'all' && currentSong) { queue.push({ ...currentSong }); saveAndRenderQueue(); }
+  if (appMode === 'karaoke') {
+    const res = recordSongOutcome(currentSong); if (enableScore) showToast(res.toastTxt);
+  } else logPlayedSong(currentSong, '🎧');
+  startAutoNextCountdown();
+}
 
 function startAutoNextCountdown() {
-  if (!queue.length || bufferCountdownSec <= 0) return playNextInQueue();
+  if (!queue.length) return playNextInQueue(false);
+  if (bufferCountdownSec <= 0 || appMode === 'music') return playNextInQueue(false);
   autoNextRemain = bufferCountdownSec;
   const bar = document.getElementById('autonext-bar'), txt = document.getElementById('autonext-txt'); bar.classList.add('show');
   const nxtSinger = queue[0].singer ? `🎤 ${queue[0].singer} — ` : '';
   const upd = () => { txt.textContent = `⏭ ${nxtSinger}${queue[0].title} (${autoNextRemain}s)`; };
   upd(); clearInterval(autoNextTimer);
-  autoNextTimer = setInterval(() => { autoNextRemain--; if (autoNextRemain <= 0) { cancelAutoNext(); playNextInQueue(); } else upd(); }, 1000);
+  autoNextTimer = setInterval(() => { autoNextRemain--; if (autoNextRemain <= 0) { cancelAutoNext(); playNextInQueue(false); } else upd(); }, 1000);
 }
-function confirmAutoNextNow() { cancelAutoNext(); playNextInQueue(); }
+function confirmAutoNextNow() { cancelAutoNext(); playNextInQueue(false); }
 function cancelAutoNext() { clearInterval(autoNextTimer); document.getElementById('autonext-bar').classList.remove('show'); }
 function skipIntroJump() { if (!currentSong) return; const p = isTvConnected ? lastTvProgress : getProgressOnElement('local'), t = Math.floor((p.cur||0) + 15); if (isTvConnected) sendToTv({ type:'SEEK', sec:t }); else seekOnElement(t, 'local'); showToast('⏩ Lompat +15 saat'); }
 
@@ -615,31 +700,32 @@ function addFromUrl(isVip = false) {
 }
 function addToQueue(song, isVip = false, skipDup = false) {
   if (!skipDup && isDuplicateSong(song) && !confirm(`Lagu "${song.title}" sudah ada dalam giliran. Tambah juga?`)) return;
-  song.isVip = !!isVip; song.durSec = song.durSec || 240;
-  if (!currentSong) return startSong(song);
+  song.isVip = !!isVip; song.durSec = song.durSec || 240; song.isBgm = false;
+  if (!currentSong || currentSong.isBgm) return startSong(song);
   if (isVip) queue.unshift(song); else { queue.push(song); if (typeof applyFairQueueOrder === 'function') applyFairQueueOrder(); }
   saveAndRenderQueue(); syncTvTicker(); broadcastStateToRemotes();
   showToast(isVip ? `👑 VIP Priority: ${song.title}` : `✅ Ditambah: ${song.title}`);
 }
 function playNextInQueue(manualSkip = false) {
   cancelAutoNext();
-  if (manualSkip && currentSong) logPlayedSong(currentSong, null);
+  if (manualSkip && currentSong && !currentSong.isBgm) logPlayedSong(currentSong, null);
   const goNext = () => {
     if (!queue.length) {
       currentSong = null; clearLoopAB(); updateDimState();
+      if (typeof tryStartAutoBgm === 'function' && tryStartAutoBgm()) return;
       const npBadge = document.getElementById('np-status-badge'); npBadge.textContent = 'STANDBY'; npBadge.className = 'status-tag idle';
       document.getElementById('np-eq').classList.remove('playing');
       document.getElementById('now-playing-title').textContent = 'Sedia untuk berkaraoke';
-      document.getElementById('mini-title').textContent = 'Tiada lagu';
       if (isTvConnected) { sendToTv({ type: 'IDLE' }); syncTvTicker(); }
       else { if (localPlayer?.stopVideo) try { localPlayer.stopVideo(); } catch {} const v = document.getElementById('local-video'); v.pause(); v.removeAttribute('src'); }
-      broadcastStateToRemotes(); updateMiniPlayerVisibility(false); return;
+      broadcastStateToRemotes(); return;
     }
-    const next = queue.shift(); saveAndRenderQueue(); startSong(next);
+    const idx = (shuffleMode && queue.length > 1 && !queue[0].isVip) ? Math.floor(Math.random() * queue.length) : 0;
+    const next = queue.splice(idx, 1)[0]; saveAndRenderQueue(); startSong(next);
   };
   if (currentSong && !isPaused) fadeVolume(musicVol, 0, 220, goNext); else goNext();
 }
-function playSpecificFromQueue(i) { if (currentSong) logPlayedSong(currentSong, null); const item = queue.splice(i, 1)[0]; saveAndRenderQueue(); startSong(item); }
+function playSpecificFromQueue(i) { if (currentSong && !currentSong.isBgm) logPlayedSong(currentSong, null); const item = queue.splice(i, 1)[0]; saveAndRenderQueue(); startSong(item); }
 function moveQueueItem(from, to) { if (to < 0 || to >= queue.length || from === to) return; const item = queue.splice(from, 1)[0]; queue.splice(to, 0, item); saveAndRenderQueue(); syncTvTicker(); broadcastStateToRemotes(); }
 function makeVipQueue(i) { const item = queue.splice(i, 1)[0]; item.isVip = true; queue.unshift(item); saveAndRenderQueue(); syncTvTicker(); broadcastStateToRemotes(); showToast(`👑 "${item.title}" dinaikkan ke VIP #1!`); }
 function removeFromQueue(i) { queue.splice(i, 1); saveAndRenderQueue(); syncTvTicker(); broadcastStateToRemotes(); }
@@ -649,7 +735,7 @@ function saveAndRenderQueue() { safeStorage.set('ktv_queue', JSON.stringify(queu
 function renderQueue() {
   const c = document.getElementById('queue-list'); document.getElementById('queue-count').textContent = queue.length;
   const totalSec = queue.reduce((a, b) => a + (b.durSec || 240), 0);
-  document.getElementById('queue-total-dur').textContent = totalSec ? `• Jumlah ${Math.ceil(totalSec / 60)}m` : '';
+  document.getElementById('queue-total-dur').textContent = totalSec ? `Jumlah ${Math.ceil(totalSec / 60)}m` : 'Jumlah 0m';
   if (!queue.length) { c.innerHTML = '<div class="empty-msg">Senarai giliran kosong. Pilih lagu atau imbas QR!</div>'; return; }
 
   const p = isTvConnected ? lastTvProgress : getProgressOnElement('local');
@@ -664,15 +750,15 @@ function renderQueue() {
     div.ondragover = e => { e.preventDefault(); div.classList.add('drag-over'); };
     div.ondragleave = () => div.classList.remove('drag-over');
     div.ondrop = e => { e.preventDefault(); div.classList.remove('drag-over'); if (dragIdx !== null) moveQueueItem(dragIdx, i); dragIdx = null; };
-    const badge = s.isVip ? '<span class="status-tag vip">VIP</span>' : (i === 0 ? '<span class="status-tag next">UP NEXT</span>' : '<span class="status-tag idle">QUEUED</span>');
+    const badge = s.isVip ? '<span class="status-tag vip">VIP</span>' : (i === 0 ? '<span class="status-tag next">NEXT</span>' : '<span class="status-tag idle">Q</span>');
     const singerStr = s.singer2 ? `👥 ${escapeHtml(s.singer)} vs ${escapeHtml(s.singer2)}` : (s.singer ? `🎤 ${escapeHtml(s.singer)}` : '');
-    div.innerHTML = `<div class="queue-item-info"><div class="queue-item-title">${badge} ${i+1}. ${escapeHtml(s.title)}</div><div class="queue-item-sub">⏱ ~${startClock} (${fmtTime(s.durSec||240)}) ${singerStr}</div></div><div class="queue-actions"><button class="btn-sm" onclick="moveQueueItem(${i},${i-1})">▲</button><button class="btn-sm" onclick="moveQueueItem(${i},${i+1})">▼</button><button class="btn-primary btn-sm" onclick="playSpecificFromQueue(${i})">▶</button><button class="btn-gold btn-sm" onclick="makeVipQueue(${i})">👑</button><button class="btn-danger btn-sm" onclick="removeFromQueue(${i})">✕</button></div>`;
+    div.innerHTML = `<div class="queue-item-info"><div class="queue-item-title">${badge} ${i+1}. ${escapeHtml(s.title)}</div><div class="queue-item-sub">⏱ ~${startClock} (${fmtTime(s.durSec||240)}) ${singerStr}</div></div><div class="queue-actions"><button class="btn-sm" onclick="moveQueueItem(${i},${i-1})">▲</button><button class="btn-primary btn-sm" onclick="playSpecificFromQueue(${i})">▶</button><button class="btn-gold btn-sm" onclick="makeVipQueue(${i})">👑</button><button class="btn-danger btn-sm" onclick="removeFromQueue(${i})">✕</button></div>`;
     c.appendChild(div);
   });
 }
 
 function logPlayedSong(song, scoreTxt) {
-  if (!song) return;
+  if (!song || song.isBgm) return;
   const time = new Date().toLocaleTimeString('ms-MY', { hour: '2-digit', minute: '2-digit' });
   playedLog.unshift({ source: song.source, videoId: song.videoId || '', title: song.title, singer: song.singer || '', singer2: song.singer2 || '', time, scoreTxt: scoreTxt || '', durSec: song.durSec || 240 });
   if (playedLog.length > 50) playedLog.pop();
@@ -707,7 +793,8 @@ function recordSongOutcome(song) {
 }
 
 function renderLeaderboard() {
-  const el = document.getElementById('leaderboard-list'), arr = Object.values(leaderboard).sort((a,b) => b.best - a.best || b.songs - a.songs);
+  const el = document.getElementById('leaderboard-list'); if (!el) return;
+  const arr = Object.values(leaderboard).sort((a,b) => b.best - a.best || b.songs - a.songs);
   if (!arr.length) { el.innerHTML = '<div class="empty-msg">Belum ada markah direkodkan.</div>'; return; }
   el.innerHTML = arr.slice(0, 15).map((r, i) => `<div class="local-row"><div class="local-row-title">${i===0?'🥇':i===1?'🥈':i===2?'🥉':'🎤'} ${escapeHtml(r.name)} (${r.songs} lagu)</div><span class="status-pill online">${r.best}</span></div>`).join('');
 }
@@ -718,7 +805,8 @@ function toggleFavorite(song) {
   safeStorage.set('ktv_favorites', JSON.stringify(favorites)); renderFavorites();
 }
 function renderFavorites() {
-  const el = document.getElementById('fav-list'); if (!favorites.length) { el.innerHTML = '<div class="empty-msg">Belum ada kegemaran.</div>'; return; }
+  const el = document.getElementById('fav-list'); if (!el) return;
+  if (!favorites.length) { el.innerHTML = '<div class="empty-msg">Belum ada kegemaran.</div>'; return; }
   el.innerHTML = '';
   favorites.forEach((s, i) => {
     const r = document.createElement('div'); r.className = 'local-row';
@@ -754,8 +842,9 @@ function applyTheme(thm) { currentTheme = thm; document.documentElement.setAttri
 function togglePlayPause() { if (!currentSong) return; isPaused = !isPaused; sendPlayerCmd(isPaused ? 'pause' : 'play'); }
 function sendPlayerCmd(action) {
   if (!currentSong) return;
-  if (action === 'play') { isPaused = false; document.getElementById('np-eq').classList.add('playing'); wakeVisualizer(); fadeVolume(0, musicVol, 280); }
-  if (action === 'pause') { isPaused = true; document.getElementById('np-eq').classList.remove('playing'); }
+  if (action === 'play') { isPaused = false; document.getElementById('np-eq').classList.add('playing'); wakeVisualizer(); fadeVolume(0, musicVol, 280); sendOsdToTv('▶ PLAY'); }
+  if (action === 'pause') { isPaused = true; document.getElementById('np-eq').classList.remove('playing'); sendOsdToTv('⏸ PAUSED'); }
+  if (action === 'restart') sendOsdToTv('↺ REPLAY');
   updateDimState();
   if (action === 'pause') fadeVolume(musicVol, 0, 240, () => { if (isTvConnected) sendToTv({ type: 'CMD', action }); else execCmdOnElement(action, 'local'); });
   else { if (isTvConnected) sendToTv({ type: 'CMD', action }); else execCmdOnElement(action, 'local'); }
@@ -769,7 +858,7 @@ function execCmdOnElement(action, prefix) {
     try { if (action==='play') ytObj.playVideo(); if (action==='pause') ytObj.pauseVideo(); if (action==='restart') { ytObj.seekTo(0); ytObj.playVideo(); } if (action==='mute') ytObj.mute(); if (action==='unmute') ytObj.unMute(); } catch {}
   }
 }
-function toggleMute() { if (!currentSong) return; isMuted = !isMuted; document.getElementById('btn-mute').textContent = isMuted ? '🔊' : '🔇'; if (isTvConnected) sendToTv({ type: 'CMD', action: isMuted?'mute':'unmute' }); else execCmdOnElement(isMuted?'mute':'unmute', 'local'); }
+function toggleMute() { if (!currentSong) return; isMuted = !isMuted; document.getElementById('btn-mute').textContent = isMuted ? '🔇' : '🔊'; sendOsdToTv(isMuted ? '🔇 MUTED' : '🔊 UNMUTED'); if (isTvConnected) sendToTv({ type: 'CMD', action: isMuted?'mute':'unmute' }); else execCmdOnElement(isMuted?'mute':'unmute', 'local'); }
 
 function setupSeekbar() {
   const sl = document.getElementById('seek-slider'), tip = document.getElementById('seek-tooltip');
@@ -791,7 +880,7 @@ function setupSeekbar() {
 }
 function checkLoopAndOutro(cur, dur) {
   if (loopA !== null && loopB !== null && cur >= loopB) { if (isTvConnected) sendToTv({ type: 'SEEK', sec: loopA }); else seekOnElement(loopA, 'local'); return; }
-  if (outroCutSec > 0 && !outroTriggered && dur > 35 && (dur - cur) <= outroCutSec && (dur - cur) > 0) { outroTriggered = true; showToast(`⏩ Auto-Skip Outro (${outroCutSec}s akhir)...`); handleLocalNaturalEnd(); }
+  if (outroCutSec > 0 && !outroTriggered && dur > 35 && (dur - cur) <= outroCutSec && (dur - cur) > 0) { outroTriggered = true; showToast(`⏩ Auto-Skip Outro...`); handleLocalNaturalEnd(); }
 }
 function seekOnElement(sec, prefix) { const vid = document.getElementById(`${prefix}-video`), ytObj = prefix === 'tv' ? tvPlayer : localPlayer; if (vid.style.display === 'block') vid.currentTime = sec; else if (ytObj?.seekTo) try { ytObj.seekTo(sec, true); } catch {} }
 function getProgressOnElement(prefix) {
@@ -825,13 +914,14 @@ function setTvConnected() {
   const st = document.getElementById('tv-status'); st.textContent = tvConns.length ? 'TV: Wi-Fi' : 'TV: Aktif'; st.classList.add('online');
   sendToTv({ type: 'SET_THEME', theme: currentTheme }); sendToTv({ type: 'SET_SCORE_MODE', enabled: enableScore });
   sendToTv({ type: 'SET_TICKER_VIS', visible: tickerVisible }); sendToTv({ type: 'SET_QUALITY', quality: ytQuality });
+  sendToTv({ type: 'SET_APP_MODE', mode: appMode }); sendToTv({ type: 'SET_LOUNGE', enabled: tvLoungeMode });
   syncTvStandbyData(); syncTvTicker();
-  if (currentSong) sendToTv({ type: 'LOAD_SONG', song: currentSong, startSec: introOffsetSec, rate: playbackRate, semi: pitchSemi, vol: musicVol, quality: ytQuality });
+  if (currentSong) sendToTv({ type: 'LOAD_SONG', song: currentSong, appMode, startSec: introOffsetSec, rate: playbackRate, semi: pitchSemi, vol: currentSong.isBgm?bgmVol:musicVol, quality: ytQuality });
 }
 function setTvDisconnected() { isTvConnected = false; tvWindow = null; document.getElementById('player-stage').classList.remove('tv-hidden'); const st = document.getElementById('tv-status'); st.textContent = 'TV: Off'; st.classList.remove('online'); }
-function syncTvStandbyData() { if (isTvConnected) sendToTv({ type: 'STANDBY_INFO', eventName, eventWelcome, roomStatus, qrUrl: getRemoteUrl(), top: Object.values(leaderboard).sort((a,b) => b.best - a.best).slice(0, 3) }); }
+function syncTvStandbyData() { if (isTvConnected) sendToTv({ type: 'STANDBY_INFO', eventName, eventWelcome, roomStatus, shopPromo: typeof shopPromo!=='undefined'?shopPromo:'', shopWifi: typeof shopWifi!=='undefined'?shopWifi:'', qrUrl: getRemoteUrl(), top: Object.values(leaderboard).sort((a,b) => b.best - a.best).slice(0, 3) }); }
 
-// SMART YOUTUBE SEARCH & CATALOG RENDER
+// SMART SEARCH
 function parseIsoDur(iso) { const m = (iso||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); return m ? (Number(m[1]||0)*3600 + Number(m[2]||0)*60 + Number(m[3]||0)) : 240; }
 function setSearchFilter(kw) {
   searchFilter = kw;
@@ -878,8 +968,8 @@ function renderSearchCards(items) {
   });
 }
 
-// TV MODE LOGIC
-let annTimer = null;
+// TV MODE (OSD, REACTIONS, PA BANNER, LOUNGE, QR MINI)
+let annTimer = null, osdTimer = null;
 function setupTvMode() {
   window.addEventListener('beforeunload', () => sendTvEventToHost({ type: 'TV_CLOSED' }));
   document.addEventListener('contextmenu', e => e.preventDefault());
@@ -893,14 +983,31 @@ function setupTvMode() {
 function unlockTvFullscreen() { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); document.getElementById('tv-unlock-bar').style.display = 'none'; execCmdOnElement('play', 'tv'); }
 function enforceTvKioskFullscreen() { if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); }
 
+function showTvOsd(txt) {
+  const osd = document.getElementById('tv-osd'); if (!osd) return;
+  osd.textContent = txt; osd.classList.add('show');
+  clearTimeout(osdTimer); osdTimer = setTimeout(() => osd.classList.remove('show'), 1800);
+}
+function spawnTvReaction(emoji) {
+  const layer = document.getElementById('tv-reactions-layer'); if (!layer) return;
+  const el = document.createElement('div'); el.className = 'tv-react-fly'; el.textContent = emoji;
+  el.style.left = Math.floor(Math.random() * 48) + 'px';
+  layer.appendChild(el); setTimeout(() => el.remove(), 2200);
+}
+
 function handleTvIncomingMsg(msg) {
   if (msg.type === 'TV_READY') setTvConnected();
   if (msg.type === 'TV_CLOSED') { if (!tvConns.length) setTvDisconnected(); }
   if (msg.type === 'VIDEO_ERROR') handleVideoError(msg.code);
   if (msg.type === 'TIME_UPDATE') { lastTvProgress = { cur: msg.cur, dur: msg.dur }; updateSeekUI(msg.cur, msg.dur); checkLoopAndOutro(msg.cur, msg.dur); checkPreloadNext(msg.cur, msg.dur); }
   if (msg.type === 'TV_NATURAL_END') {
-    const res = recordSongOutcome(currentSong);
-    if (enableScore) sendToTv({ type: 'SHOW_SCORE', res, nextTxt: queue.length ? `🎤 ${queue[0].singer||'Seterusnya'}: ${queue[0].title}` : 'Senarai giliran tamat', bufSec: bufferCountdownSec });
+    if (currentSong?.isBgm) { playNextInQueue(false); return; }
+    if (repeatMode === 'one' && currentSong) { startSong(currentSong); return; }
+    if (repeatMode === 'all' && currentSong) { queue.push({ ...currentSong }); saveAndRenderQueue(); }
+    if (appMode === 'karaoke') {
+      const res = recordSongOutcome(currentSong);
+      if (enableScore) sendToTv({ type: 'SHOW_SCORE', res, nextTxt: queue.length ? `🎤 ${queue[0].singer||'Seterusnya'}: ${queue[0].title}` : 'Senarai giliran tamat', bufSec: bufferCountdownSec });
+    } else logPlayedSong(currentSong, '🎧');
     startAutoNextCountdown();
   }
 }
@@ -912,32 +1019,54 @@ function handleHostMsgOnTv(msg) {
   if (msg.type === 'LOAD_SONG') {
     standby.style.display = 'none'; document.getElementById('tv-score').style.display = 'none'; document.getElementById('tv-timeup').style.display = 'none';
     const sTxt = msg.song.singer2 ? `👥 ${msg.song.singer} vs ${msg.song.singer2}` : (msg.song.singer || 'Penyanyi');
-    banner.textContent = `🎤 ${msg.song.title} (${sTxt})`;
-    const ann = document.getElementById('tv-announce-card');
-    document.getElementById('tv-ann-singer').textContent = sTxt; document.getElementById('tv-ann-title').textContent = msg.song.title;
-    ann.classList.add('show'); clearTimeout(annTimer); annTimer = setTimeout(() => ann.classList.remove('show'), 3000);
+    banner.textContent = `▶ ${msg.song.title} (${sTxt})`;
+    if (msg.appMode === 'karaoke' && !msg.song.isBgm) {
+      const ann = document.getElementById('tv-announce-card');
+      document.getElementById('tv-ann-singer').textContent = sTxt; document.getElementById('tv-ann-title').textContent = msg.song.title;
+      ann.classList.add('show'); clearTimeout(annTimer); annTimer = setTimeout(() => ann.classList.remove('show'), 3000);
+    }
+    const lImg = document.getElementById('tv-lounge-img'), lTit = document.getElementById('tv-lounge-title'), lArt = document.getElementById('tv-lounge-artist');
+    if (lImg) lImg.src = msg.song.thumb || (msg.song.videoId ? `https://i.ytimg.com/vi/${msg.song.videoId}/hqdefault.jpg` : '');
+    if (lTit) lTit.textContent = msg.song.title;
+    if (lArt) lArt.textContent = `${msg.song.channel || 'ChromeKTV'} • ${sTxt}`;
+
     if (tvPlayer?.setVolume) try { tvPlayer.setVolume(msg.vol ?? 100); } catch {}
     document.getElementById('tv-video').volume = (msg.vol ?? 100) / 100;
     playSongOnElement(msg.song, 'tv', msg.startSec || 0, msg.rate || 1, msg.semi || 0, msg.quality || ytQuality);
   }
   if (msg.type === 'PRELOAD_LOCAL' && msg.blobUrl) document.getElementById('preload-video').src = msg.blobUrl;
   if (msg.type === 'SET_QUALITY') { ytQuality = msg.quality; if (tvPlayer?.setPlaybackQuality) try { tvPlayer.setPlaybackQuality(ytQuality); } catch {} }
+  if (msg.type === 'SET_APP_MODE') { appMode = msg.mode; document.getElementById('tv-mode-pill').innerHTML = `${appMode==='music'?'🎧 LOUNGE':'🎤 KTV'} • <span id="tv-corner-status">LIVE</span>`; }
+  if (msg.type === 'SET_LOUNGE') document.getElementById('tv-lounge-cover')?.classList.toggle('show', !!msg.enabled);
+  if (msg.type === 'SET_EQ' && typeof applyEqGains === 'function') applyEqGains(msg.preset);
+  if (msg.type === 'TV_OSD') showTvOsd(msg.text);
+  if (msg.type === 'TV_REACT') spawnTvReaction(msg.emoji);
+  if (msg.type === 'PA_BANNER') {
+    const pb = document.getElementById('tv-pa-banner');
+    if (pb) { if (msg.text) pb.textContent = msg.text; pb.classList.toggle('show', !!msg.show); }
+  }
+  if (msg.type === 'PA_ANNOUNCE') {
+    if (typeof playDingDong === 'function') playDingDong(msg.vol || 85);
+    const pb = document.getElementById('tv-pa-banner');
+    if (pb) { pb.textContent = `📢 PENGUMUMAN: ${msg.text}`; pb.classList.add('show'); }
+  }
   if (msg.type === 'IDLE') { standby.style.display = 'flex'; document.getElementById('tv-score').style.display = 'none'; banner.textContent = `🎤 ${eventName}`; if (tvPlayer?.stopVideo) try { tvPlayer.stopVideo(); } catch {} const v = document.getElementById('tv-video'); v.pause(); v.removeAttribute('src'); }
-  if (msg.type === 'TIME_UP') { document.getElementById('tv-timeup-room').textContent = `Terima kasih kerana berkaraoke di ${msg.eventName}! Hubungi kaunter atau hos jika ingin menyambung masa.`; document.getElementById('tv-timeup').style.display = 'flex'; }
+  if (msg.type === 'TIME_UP') { document.getElementById('tv-timeup-room').textContent = `Terima kasih kerana berkaraoke di ${msg.eventName}! Hubungi kaunter jika ingin menyambung masa.`; document.getElementById('tv-timeup').style.display = 'flex'; }
   if (msg.type === 'CLEAR_TIME_UP') document.getElementById('tv-timeup').style.display = 'none';
   if (msg.type === 'TICKER_UPDATE') { bottomMask.classList.toggle('hidden-ticker', !msg.visible); livePill.style.display = msg.mode === 'upcoming' ? 'none' : 'flex'; if (mqEl.dataset.lastTxt !== msg.text) { mqEl.dataset.lastTxt = msg.text; mqEl.textContent = msg.text; } }
   if (msg.type === 'SET_TICKER_VIS') bottomMask.classList.toggle('hidden-ticker', !msg.visible);
   if (msg.type === 'TIMER_TICK') {
     document.getElementById('tv-standby-timer').textContent = msg.timerText;
     livePill.textContent = msg.livePillText; livePill.className = `tv-live-pill ${msg.warnLevel || ''}`;
-    const stLabels = { IDLE:'⚪ IDLE', ACTIVE:'🟢 ACTIVE', EXTEND:'🟡 EXTEND', ENDED:'🔴 ENDED' };
-    const lbl = stLabels[msg.roomStatus] || '⚪ STANDBY';
-    document.getElementById('tv-standby-status').textContent = lbl; document.getElementById('tv-corner-status').textContent = lbl;
+    const stLabels = { IDLE:'IDLE', ACTIVE:'ACTIVE', EXTEND:'EXTEND', ENDED:'ENDED' };
+    const lbl = stLabels[msg.roomStatus] || 'STANDBY';
+    document.getElementById('tv-standby-status').textContent = lbl;
+    const cs = document.getElementById('tv-corner-status'); if (cs) cs.textContent = lbl;
     document.getElementById('tv-room-badge').textContent = `🎤 ${msg.eventName}`;
   }
   if (msg.type === 'SHOW_SCORE') {
     const r = msg.res, box = document.getElementById('tv-score-content');
-    if (r.isDuet) box.innerHTML = `<div style="display:flex;gap:36px;justify-content:center;align-items:center;margin:16px 0;"><div><div style="font-size:1.3rem;">🎤 ${escapeHtml(r.n1)}</div><div class="score-num">${r.s1}</div></div><div style="font-size:2rem;font-weight:900;color:var(--pink);">VS</div><div><div style="font-size:1.3rem;">🎤 ${escapeHtml(r.n2)}</div><div class="score-num">${r.s2}</div></div></div><div style="font-size:1.6rem;font-weight:800;color:var(--gold);">🏆 Pemenang Battle: ${escapeHtml(r.win)}!</div>`;
+    if (r.isDuet) box.innerHTML = `<div style="display:flex;gap:36px;justify-content:center;align-items:center;margin:16px 0;"><div><div style="font-size:1.3rem;">🎤 ${escapeHtml(r.n1)}</div><div class="score-num">${r.s1}</div></div><div style="font-size:2rem;font-weight:900;color:var(--pink-txt);">VS</div><div><div style="font-size:1.3rem;">🎤 ${escapeHtml(r.n2)}</div><div class="score-num">${r.s2}</div></div></div><div style="font-size:1.6rem;font-weight:800;color:var(--gold);">🏆 Pemenang Battle: ${escapeHtml(r.win)}!</div>`;
     else { const msgTxt = r.s1 >= 95 ? '🏆 Suara Emas!' : r.s1 >= 90 ? '🌟 Bintang KTV!' : r.s1 >= 85 ? '🔥 Padu & Mantap!' : '👏 Persembahan Hebat!'; box.innerHTML = `<div class="score-num">${r.s1}</div><div style="font-size:1.7rem;font-weight:700;">${msgTxt}</div>`; }
     document.getElementById('tv-score-next').textContent = `${msg.nextTxt} (dalam ${msg.bufSec || 5}s...)`;
     document.getElementById('tv-score').style.display = 'flex';
@@ -946,8 +1075,13 @@ function handleHostMsgOnTv(msg) {
   if (msg.type === 'STANDBY_INFO') {
     eventName = msg.eventName; document.getElementById('tv-event-title').textContent = msg.eventName; document.getElementById('tv-event-welcome').textContent = msg.eventWelcome;
     document.getElementById('tv-room-badge').textContent = `🎤 ${msg.eventName}`;
-    const qrBox = document.getElementById('tv-standby-qr');
-    if (qrBox && typeof QRCode !== 'undefined') { qrBox.innerHTML = ''; new QRCode(qrBox, { text: msg.qrUrl, width: 200, height: 200 }); }
+    if (document.getElementById('tv-standby-promo') && msg.shopPromo) document.getElementById('tv-standby-promo').textContent = msg.shopPromo;
+    if (document.getElementById('tv-standby-wifi') && msg.shopWifi) document.getElementById('tv-standby-wifi').textContent = `📶 Wi-Fi: ${msg.shopWifi}`;
+    const qrBox = document.getElementById('tv-standby-qr'), miniQr = document.getElementById('tv-mini-qr');
+    if (typeof QRCode !== 'undefined') {
+      if (qrBox && qrBox.dataset.qrUrl !== msg.qrUrl) { qrBox.innerHTML = ''; new QRCode(qrBox, { text: msg.qrUrl, width: 195, height: 195 }); qrBox.dataset.qrUrl = msg.qrUrl; }
+      if (miniQr && miniQr.dataset.qrUrl !== msg.qrUrl) { miniQr.innerHTML = ''; new QRCode(miniQr, { text: msg.qrUrl, width: 58, height: 58 }); miniQr.dataset.qrUrl = msg.qrUrl; }
+    }
     document.getElementById('tv-standby-top').innerHTML = msg.top?.length ? msg.top.map((t, i) => `<div>${i===0?'🥇':i===1?'🥈':'🥉'} <strong>${escapeHtml(t.name)}</strong> — ${t.best} (${t.songs} lagu)</div>`).join('') : 'Belum ada skor lagi.';
   }
   if (msg.type === 'CMD') execCmdOnElement(msg.action, 'tv');
@@ -963,18 +1097,8 @@ function handleHostMsgOnTv(msg) {
 
 channel.onmessage = e => { if (!IS_TV_MODE && !REMOTE_ROOM_ID) handleTvIncomingMsg(e.data); else if (IS_TV_MODE) handleHostMsgOnTv(e.data); };
 
-function switchTab(id, btn) {
-  activeTab = id;
-  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById(`tab-${id}`).classList.add('active'); btn.classList.add('active');
-  updateMiniPlayerVisibility(false);
-}
-function updateMiniPlayerVisibility(scrolledOut = false) { document.getElementById('mini-player').classList.toggle('show', !!currentSong && (scrolledOut || (activeTab !== 'yt' && window.innerWidth <= 1050))); }
-function scrollBackToPlayer() { document.getElementById('player-stage').scrollIntoView({ behavior: 'smooth' }); }
-
 function openSettings() { document.getElementById('api-key-input').value = customApiKey; document.getElementById('new-pin-input').value = ''; document.getElementById('btn-score-set').textContent = `🏆 Skor KTV: ${enableScore ? 'ON' : 'OFF'}`; document.getElementById('settings-modal').classList.add('open'); }
-function toggleScoreSetting() { enableScore = !enableScore; document.getElementById('btn-score-set').textContent = `🏆 Skor KTV: ${enableScore ? 'ON' : 'OFF'}`; if (isTvConnected) sendToTv({ type: 'SET_SCORE_MODE', enabled: enableScore }); }
+function toggleScoreSetting() { enableScore = !enableScore; const b = document.getElementById('btn-score-set'); if(b) b.textContent = `🏆 Skor KTV: ${enableScore ? 'ON' : 'OFF'}`; if (isTvConnected) sendToTv({ type: 'SET_SCORE_MODE', enabled: enableScore }); showToast(`🏆 Skor KTV: ${enableScore?'ON':'OFF'}`); }
 function saveHostSettings() {
   customApiKey = document.getElementById('api-key-input').value.trim(); safeStorage.set('ktv_yt_api_key', customApiKey);
   const np = document.getElementById('new-pin-input').value.trim();
