@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chromektv-pro-v10.0';
+const CACHE_NAME = 'chromektv-pro-v10.1';
 const CORE_ASSETS = ['./', './index.html', './style.css', './app.js', './enterprise.js', './majlis.js'];
 
 self.addEventListener('install', (e) => {
