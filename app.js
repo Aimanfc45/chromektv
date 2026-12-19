@@ -1,5 +1,5 @@
 window.__ktvBooted = true;
-const DEFAULT_YT_API_KEY = 'AIzaSyDmxjT_desPMUBozi-KxRjGANhXl_hjlPg';
+const DEFAULT_YT_API_KEY = 'AIzaSyDUznSE7aFbggU6kXuFLA1rW3rhIYsz6XQ';
 
 const safeStorage = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 function safeJson(k, fb) { try { const r = safeStorage.get(k, ''); return r ? JSON.parse(r) : fb; } catch { return fb; } }
