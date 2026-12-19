@@ -6,19 +6,19 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <meta name="theme-color" content="#070914" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>ChromeKTV PRO v10.1 — Commercial Karaoke System</title>
+  <title>ChromeKTV Pro v10.2 — Complete KTV &amp; Entertainment Suite</title>
   <link id="app-favicon" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fbbf24'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='24' fill='%23090d16'/%3E%3Crect x='4' y='4' width='92' height='92' rx='20' fill='none' stroke='url(%23g)' stroke-width='6'/%3E%3Ctext x='50' y='67' font-size='52' text-anchor='middle'%3E%F0%9F%91%91%3C/text%3E%3C/svg%3E" />
   <link id="pwa-manifest" rel="manifest" href="" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- A. CINEMATIC BOOT SPLASH (SYSTEM INITIALIZATION + SKIP INTRO) -->
+  <!-- B. BOOT SPLASH -->
   <div id="boot-splash" class="boot-splash">
     <div class="splash-ring"><div class="splash-ring-in">👑</div></div>
     <div class="open-title" style="font-size:2.4rem;">CHROMEKTV PRO</div>
     <div class="splash-wave"><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <div class="boot-ver">VERSI v10.1 • SYSTEM INITIALIZATION</div>
+    <div class="boot-ver">VERSI v10.2 • SYSTEM INITIALIZATION</div>
     <div class="boot-checks">
       <span id="chk-audio" class="chk-pill">🔊 Audio Device...</span>
       <span id="chk-mic" class="chk-pill">🎙️ Microphone...</span>
@@ -27,88 +27,80 @@
     </div>
     <div class="splash-bar"><div class="splash-bar-fill"></div></div>
     <div id="splash-err" style="font-size:0.78rem;color:#fda4af;max-width:360px;"></div>
-    <button class="btn-primary btn-sm" onclick="finishBootSplash()">Langkau / Skip Intro ⏭</button>
+    <button class="btn-primary btn-sm" onclick="finishBootSplash()">Skip Intro ⏭</button>
   </div>
 
-  <!-- 0. OPENING MAIN LOBBY (KTV BIASA vs KTV MAJLIS) -->
+  <!-- A. PROFESSIONAL MAIN DASHBOARD LAUNCHER -->
   <div id="opening-splash" style="display:none;">
     <div class="open-topbar">
       <div class="open-brand">
-        <div class="crown-emblem">👑</div>
-        <div><div class="gold-text">ChromeKTV</div><div class="brand-sub">PREMIUM KARAOKE SYSTEM v10.1</div></div>
+        <div class="crown-emblem" id="custom-logo-slot">👑</div>
+        <div><div class="gold-text">ChromeKTV</div><div class="brand-sub">PRO v10.2 ENTERPRISE</div></div>
         <span class="pro-badge">👑 PRO</span>
       </div>
       <div class="open-stats">
-        <span id="open-room-pill" class="top-chip">🖥️ ROOM 01 (VIP)</span>
+        <span id="open-room-pill" class="top-chip">🖥️ Bilik VIP 01</span>
         <span id="open-clock" class="top-chip">🕒 00:00:00</span>
         <span id="open-net-pill" class="top-chip ok">🟢 Online</span>
-        <span id="open-admin-pill" class="top-chip">👤 Tetamu / Belum Log Masuk</span>
+        <span id="open-admin-pill" class="top-chip">👤 Belum Log Masuk</span>
       </div>
       <div class="open-tools">
-        <button class="btn-gold btn-sm" onclick="openAuthModal('login')">🔐 Akaun Admin</button>
-        <button class="btn-sm" onclick="openTvConnectModal()">📺 TV</button>
-        <button class="btn-sm" onclick="openQrModal()">📱 QR</button>
-        <button class="btn-sm" onclick="openHostAction(() => openSettings())">⚙️</button>
+        <button class="btn-gold btn-sm" onclick="openAuthModal('login')">🔐 Akaun</button>
+        <button class="btn-sm" onclick="toggleDarkLightMode()" title="Dark / Light Mode">🌓 Tema</button>
+        <button class="btn-sm" onclick="toggleFullscreenApp()" title="Fullscreen">⛶</button>
+        <button class="btn-sm" onclick="openHelpModal()">❓ Bantuan</button>
+        <button class="btn-danger btn-sm" onclick="shutdownSystem()">⏻ Keluar</button>
       </div>
     </div>
 
     <div class="open-hero">
       <div class="hero-glow-crown">👑</div>
-      <h1 class="open-title">CHROMEKTV</h1>
-      <div class="open-sub">KARAOKE LOUNGE</div>
-      <div class="open-tag">Sing &nbsp;•&nbsp; Enjoy &nbsp;•&nbsp; Celebrate Together</div>
+      <h1 class="open-title">CHROMEKTV PRO</h1>
+      <div class="open-sub">KARAOKE &amp; ENTERTAINMENT HUB</div>
 
-      <div class="open-cards-2">
+      <div class="open-cards-3">
         <div class="mode-card purple" onclick="enterWorkspaceMode('biasa')">
           <div class="mc-bg">🎤</div>
-          <div class="mc-body">
-            <h2>KTV BIASA</h2>
-            <p>Sesi bilik VIP, carian pintar lagu &amp; bahasa, Mic Studio, Undi Skip &amp; Mod Dengar Lagu</p>
-            <span class="mc-btn purple">▶ Masuk Sekarang ›</span>
-          </div>
+          <div class="mc-body"><h2>KTV BIASA</h2><p>Karaoke bilik VIP, carian pintar, Mic DSP, Family &amp; skor</p><span class="mc-btn purple">▶ Masuk Karaoke ›</span></div>
         </div>
-
+        <div class="mode-card cyan" onclick="enterWorkspaceMode('music')">
+          <div class="mc-bg">🎧</div>
+          <div class="mc-body"><h2>MUSIC MODE</h2><p>Dengar lagu asal, album, artis, BGM &amp; playlist muzik</p><span class="mc-btn cyan">▶ Dengar Muzik ›</span></div>
+        </div>
         <div class="mode-card gold" onclick="enterWorkspaceMode('majlis')">
           <div class="mc-bg">🏛️</div>
-          <div class="mc-body">
-            <h2>👥 KTV MAJLIS</h2>
-            <p>Untuk majlis kahwin, hari jadi, annual dinner, MC, VIP &amp; acara khas</p>
-            <span class="mc-btn gold">▶ Masuk Sekarang ›</span>
-          </div>
+          <div class="mc-body"><h2>KTV MAJLIS</h2><p>Majlis kahwin, hari jadi, dinner, MC &amp; VIP (kekal)</p><span class="mc-btn gold">▶ Masuk Majlis ›</span></div>
         </div>
       </div>
 
+      <!-- MENU PANTAS & AKTIVITI TERKINI -->
       <div class="open-badges-5">
-        <div class="ob-pill">⭐ <div><strong>VIP Experience</strong><small>v10.1 Stable</small></div></div>
-        <div class="ob-pill">🎵 <div><strong>Carian Bahasa</strong><small>Melayu • Eng • Indo • CN</small></div></div>
-        <div class="ob-pill">💎 <div><strong>Mic 1 &amp; 2 DSP</strong><small>Noise Cut &amp; Presets</small></div></div>
-        <div class="ob-pill">🔐 <div><strong>Akaun Admin</strong><small>RBAC • 2FA • Auto-Lock</small></div></div>
-        <div class="ob-pill">📊 <div><strong>Smart Room</strong><small>Auto-Renew &amp; Grace</small></div></div>
+        <button class="ob-pill" onclick="openMainMenuJump('local')">📁 <div><strong>Song Library</strong><small>Urus &amp; Edit Lagu</small></div></button>
+        <button class="ob-pill" onclick="openMainMenuJump('studio')">🎙️ <div><strong>Audio Centre</strong><small>Mic, EQ &amp; Latency</small></div></button>
+        <button class="ob-pill" onclick="openMainMenuJump('family')">👨‍👩‍👧‍👦 <div><strong>Family Hub</strong><small>Profil &amp; Slideshow</small></div></button>
+        <button class="ob-pill" onclick="openMainMenuJump('admin')">📊 <div><strong>Admin &amp; Status</strong><small>Bilik &amp; Diagnostik</small></div></button>
+        <button class="ob-pill" onclick="openMainMenuJump('settings')">⚙️ <div><strong>Settings Centre</strong><small>Semua Tetapan</small></div></button>
       </div>
+      <div id="open-recent-activity" class="recent-strip">Aktiviti Terkini: Sedia untuk memulakan sesi...</div>
     </div>
 
     <div class="open-footer">
-      <span>📢 Selamat Datang ke ChromeKTV PRO v10.1 • Pilih KTV BIASA untuk sesi karaoke bilik.</span>
+      <span>📢 ChromeKTV Pro v10.2 • Klik mana-mana modul untuk bermula.</span>
       <span style="color:var(--gold);font-style:italic;">More Than Karaoke... It's a Celebration!</span>
     </div>
   </div>
 
-  <div id="protocol-alert" class="protocol-alert">
-    ⚠️ <strong>Fail dibuka terus dari storan (<span id="proto-name"></span>)!</strong> Sila buka melalui <code>https://</code> atau <code>http://localhost:8080</code>.
-  </div>
-  <div id="low-net-banner" class="low-net-banner">
-    ⚠️ <strong>Sambungan Internet Perlahan!</strong> Disyorkan tukar ke 480p atau guna Fail Offline.
-    <button class="btn-sm btn-cyan" onclick="setYtQuality('large');this.parentElement.style.display='none';">Guna 480p</button>
-  </div>
+  <div id="protocol-alert" class="protocol-alert">⚠️ <strong>Fail dibuka terus dari storan (<span id="proto-name"></span>)!</strong> Sila buka melalui <code>https://</code> atau <code>http://localhost:8080</code>.</div>
+  <div id="low-net-banner" class="low-net-banner">⚠️ <strong>Sambungan Internet Perlahan!</strong> <button class="btn-sm btn-cyan" onclick="setYtQuality('large');this.parentElement.style.display='none';">Guna 480p</button></div>
   <div id="countin-overlay" class="countin-overlay"><span id="countin-num">3</span></div>
 
-  <!-- ================= 1. WORKSPACE UTAMA (KTV BIASA UPGRADED) ================= -->
+  <!-- ================= 1. WORKSPACE UTAMA ================= -->
   <div id="controller-view" style="display: none;">
     <header class="kf-topbar">
       <div class="kf-top-left">
-        <button class="btn-sm" onclick="returnToOpeningMenu()" title="Kembali ke Menu Opening">🚪 Menu</button>
-        <div class="crown-emblem sm">👑</div>
-        <strong class="gold-text" style="font-size:1.05rem;">ChromeKTV</strong>
+        <button class="btn-sm" onclick="navBack()" title="Undur Tab Sebelum">←</button>
+        <button class="btn-sm" onclick="returnToOpeningMenu()" title="Menu Utama">🏠 Home</button>
+        <div class="crown-emblem sm" id="hdr-logo-sm">👑</div>
         <select id="sel-active-room" class="room-select-clean" onchange="switchActiveRoom(this.value)"></select>
         <span id="room-status-pill" class="status-pill">⚪ Idle</span>
         <span id="session-timer-pill" class="status-pill">⏱️ Tanpa Had</span>
@@ -117,38 +109,54 @@
       </div>
       <div class="kf-top-right">
         <button id="btn-app-mode" class="btn-primary btn-sm" onclick="toggleAppMode()">🎤 Mod Karaoke</button>
+        <button class="btn-sm" onclick="resumeLastSong()" id="btn-resume-song" title="Sambung Lagu Terakhir">▶ Resume</button>
         <button id="btn-admin-user" class="btn-sm" onclick="openAuthModal('login')">👤 Admin</button>
+        <button class="btn-sm" onclick="toggleQuickAccessMenu()">⚡ Pantas</button>
         <button class="btn-danger btn-sm" onclick="triggerEmergencyAlert()">🚨</button>
-        <button class="btn-sm" id="btn-pa-ptt" onclick="togglePaTalkover()">📢 PA [P]</button>
+        <button class="btn-sm" id="btn-pa-ptt" onclick="togglePaTalkover()">📢 PA</button>
         <button class="btn-sm btn-active" id="btn-ticker-vis" onclick="toggleTvTicker()">👁️ Ticker</button>
-        <select id="sel-ticker-mode" onchange="setTickerMode(this.value)" class="ticker-sel">
-          <option value="both">Ticker: Semua</option><option value="upcoming">Upcoming</option><option value="billing">Bil &amp; Masa</option>
-        </select>
+        <select id="sel-ticker-mode" onchange="setTickerMode(this.value)" class="ticker-sel"><option value="both">Semua</option><option value="upcoming">Upcoming</option><option value="billing">Bil</option></select>
         <span id="tv-status" class="status-pill">TV: Off</span>
         <button class="btn-cyan btn-sm" onclick="openTvConnectModal()">📺 TV</button>
         <button class="btn-gold btn-sm" onclick="openDuitNowModal()">💳 Bayar</button>
         <button class="btn-sm" onclick="openQrModal()">📱 <span id="remote-count-pill">0</span></button>
-        <button class="btn-sm" onclick="lockHostScreen()" title="Kunci PIN">🔒</button>
-        <button class="btn-sm" onclick="openHostAction(() => openSettings())" title="Tetapan">⚙️</button>
+        <button class="btn-sm" onclick="toggleFullscreenApp()" title="Skrin Penuh">⛶</button>
+        <button class="btn-sm" onclick="lockHostScreen()" title="Kunci">🔒</button>
       </div>
     </header>
+
+    <!-- QUICK ACCESS POPOVER -->
+    <div id="quick-menu-popover" class="quick-popover">
+      <div class="box-title">⚡ Quick Access Menu</div>
+      <button class="btn-sm" onclick="playRandomSongNow();toggleQuickAccessMenu();">🎲 Lagu Rawak</button>
+      <button class="btn-sm" onclick="toggleDarkLightMode();toggleQuickAccessMenu();">🌓 Dark / Light Mode</button>
+      <button class="btn-sm" onclick="kfSwitchTab('pa');toggleQuickAccessMenu();">🔔 Notifikasi &amp; PA</button>
+      <button class="btn-sm" onclick="openHelpModal();toggleQuickAccessMenu();">❓ Help &amp; Support</button>
+      <button class="btn-danger btn-sm" onclick="shutdownSystem()">⏻ Shutdown / Keluar</button>
+    </div>
 
     <div class="kf-layout" id="app-container">
       <!-- SIDEBAR -->
       <aside class="kf-sidebar">
         <div class="kf-nav-group">
-          <div class="kf-nav-lbl">KTV BIASA</div>
-          <button class="nav-item active" onclick="kfSwitchTab('yt', this)">✨ Discover &amp; Cari</button>
-          <button class="nav-item" onclick="kfSwitchTab('local', this)">📁 Offline &amp; Lirik</button>
-          <button class="nav-item" onclick="kfSwitchTab('studio', this)">🎙️ Audio &amp; Mic DSP</button>
-          <button class="nav-item" onclick="kfSwitchTab('members', this)">⭐ Ahli, Skor &amp; Fav</button>
-          <button class="nav-item" onclick="kfSwitchTab('billing', this)">🧾 Bil, Sesi &amp; Renew</button>
+          <div class="kf-nav-lbl">HIBURAN &amp; LAGU</div>
+          <button class="nav-item active" onclick="kfSwitchTab('yt', this)">✨ Discover &amp; Carian</button>
+          <button class="nav-item" onclick="kfSwitchTab('music', this)">🎧 Music Mode (Asal)</button>
+          <button class="nav-item" onclick="kfSwitchTab('local', this)">📁 Song Library</button>
+          <button class="nav-item" onclick="kfSwitchTab('family', this)">👨‍👩‍👧‍👦 Family Hub</button>
         </div>
         <div class="kf-nav-group">
-          <div class="kf-nav-lbl">SISTEM &amp; KAWALAN</div>
-          <button class="nav-item" onclick="kfSwitchTab('pa', this)">📢 PA, Iklan &amp; Saver</button>
-          <button class="nav-item" onclick="kfSwitchTab('account', this)">🔐 Akaun &amp; Log Admin</button>
-          <button class="nav-item" onclick="kfSwitchTab('admin', this)">📊 Multi-Room &amp; Health</button>
+          <div class="kf-nav-lbl">AUDIO &amp; BILIK</div>
+          <button class="nav-item" onclick="kfSwitchTab('studio', this)">🎙️ Audio Centre</button>
+          <button class="nav-item" onclick="kfSwitchTab('members', this)">⭐ Ahli &amp; Ranking</button>
+          <button class="nav-item" onclick="kfSwitchTab('billing', this)">🧾 Bil &amp; Sesi</button>
+          <button class="nav-item" onclick="kfSwitchTab('pa', this)">📢 PA, Paparan &amp; Notis</button>
+        </div>
+        <div class="kf-nav-group">
+          <div class="kf-nav-lbl">PENTADBIRAN</div>
+          <button class="nav-item" onclick="kfSwitchTab('settings', this)">⚙️ Settings Centre</button>
+          <button class="nav-item" onclick="kfSwitchTab('account', this)">🔐 Akaun Admin</button>
+          <button class="nav-item" onclick="kfSwitchTab('admin', this)">🩺 Admin &amp; Diagnostik</button>
           <button class="nav-item" id="nav-majlis" onclick="kfSwitchTab('majlis', this)">🎉 Mod Majlis</button>
         </div>
         <div class="kf-side-bottom">
@@ -159,88 +167,144 @@
 
       <!-- CENTER CONTENT -->
       <main class="kf-center">
-        <!-- TAB 1: DISCOVER, SMART SEARCH (BY TITLE / SINGER / LANGUAGE) -->
+        <!-- TAB: YOUTUBE & ADVANCED SEARCH -->
         <div id="tab-yt" class="tab-pane active">
           <div class="kf-search-bar">
-            <select id="sel-search-by" style="max-width:125px;">
-              <option value="all">Cari: Semua</option>
-              <option value="singer">🎤 Penyanyi</option>
-              <option value="title">🎵 Tajuk</option>
-            </select>
-            <select id="sel-search-lang" style="max-width:130px;">
-              <option value="">Bahasa: Semua</option>
-              <option value="melayu">🇲🇾 Melayu</option>
-              <option value="english">🇬🇧 Inggeris</option>
-              <option value="indonesia">🇮🇩 Indonesia</option>
-              <option value="mandarin">🇨🇳 Cina/Mandopop</option>
-              <option value="korean">🇰🇷 Korea</option>
-            </select>
-            <input type="text" id="search-input" placeholder="Taip tajuk lagu atau nama penyanyi..." onkeydown="if(event.key==='Enter') searchYouTube()" />
+            <select id="sel-search-by" style="max-width:115px;"><option value="all">Semua</option><option value="singer">🎤 Penyanyi</option><option value="title">🎵 Tajuk</option></select>
+            <select id="sel-search-lang" style="max-width:115px;"><option value="">Bahasa</option><option value="melayu">Melayu</option><option value="english">Inggeris</option><option value="indonesia">Indo</option><option value="mandarin">Cina</option><option value="korean">Korea</option></select>
+            <select id="sel-search-type" style="max-width:115px;"><option value="karaoke">🎤 Karaoke</option><option value="">🎧 Lagu Asal</option></select>
+            <select id="sel-search-sort" onchange="sortCurrentSearchResults(this.value)" style="max-width:110px;"><option value="rel">Susun: Asal</option><option value="az">Susun: A–Z</option><option value="dur">Susun: Pendek</option></select>
+            <input type="text" id="search-input" placeholder="Cari tajuk, penyanyi atau genre..." oninput="renderSearchSuggestions(this.value)" onkeydown="if(event.key==='Enter') searchYouTube()" />
             <button class="btn-primary" onclick="searchYouTube()">Cari</button>
-            <button class="btn-sm" onclick="searchSongDatabase()">📚 (<span id="db-count">0</span>)</button>
-            <button class="btn-gold btn-sm" onclick="playRandomSongNow()" title="Main Lagu Rawak">🎲 Rawak</button>
+            <button class="btn-gold btn-sm" onclick="playRandomSongNow()">🎲 Rawak</button>
           </div>
+          <div id="search-suggest-row" class="pill-group" style="margin-top:0;"></div>
 
           <div class="box" style="padding:8px 11px;">
             <div class="input-row">
-              <input type="text" id="paste-url" placeholder="🔗 Tampal URL YouTube terus..." />
+              <input type="text" id="paste-url" placeholder="🔗 Tampal URL YouTube..." />
               <button class="btn-primary btn-sm" onclick="addFromUrl(false)">+ Q</button>
               <button class="btn-gold btn-sm" onclick="addFromUrl(true)">👑 VIP</button>
               <span id="active-member-badge" class="status-pill">Tetamu Biasa</span>
-              <button class="btn-sm" id="btn-duet" onclick="toggleDuetMode()">👥 Duet: OFF</button>
-              <label class="btn-sm" style="cursor:pointer;">⬆ CSV/JSON<input type="file" accept=".csv,.json" hidden onchange="importCatalogFile(this.files[0])" /></label>
+              <button class="btn-sm" id="btn-duet" onclick="toggleDuetMode()">👥 Duet</button>
+              <button class="btn-sm" id="btn-group-sing" onclick="toggleGroupSinging()">👨‍👩‍👧 Group</button>
+              <button class="btn-sm" onclick="clearSearchHistory()">🧹 Sejarah Cari</button>
             </div>
           </div>
 
-          <div>
-            <div class="kf-sec-hdr">
-              <span>🎵 Genre &amp; Mood Pilihan</span>
-              <div style="display:flex;gap:5px;">
-                <button class="btn-sm" id="btn-auto-bgm" onclick="toggleAutoBgm()">📻 Auto-BGM: OFF</button>
-                <button class="btn-sm" onclick="renderRecommendations()">✨ Cadangan</button>
-              </div>
-            </div>
-            <div class="kf-genre-grid">
-              <button class="genre-card g1" onclick="quickGenreSearch('karaoke')">🎤 Semua Karaoke</button>
-              <button class="genre-card g2" onclick="quickGenreSearch('rock kapak karaoke')">🎸 Rock Kapak</button>
-              <button class="genre-card g3" onclick="quickGenreSearch('jiwang 90an karaoke')">💔 Jiwang 90s</button>
-              <button class="genre-card g4" onclick="quickGenreSearch('dangdut karaoke')">💃 Dangdut</button>
-              <button class="genre-card g5" onclick="quickGenreSearch('pop malaysia karaoke')">🌟 Pop Hits</button>
-              <button class="genre-card g6" onclick="quickGenreSearch('english karaoke hits')">🌍 Inggeris</button>
-            </div>
+          <div class="kf-genre-grid">
+            <button class="genre-card g1" onclick="quickGenreSearch('karaoke popular')">🔥 Popular</button>
+            <button class="genre-card g2" onclick="quickGenreSearch('lagu baru karaoke 2026')">🆕 Lagu Baru</button>
+            <button class="genre-card g3" onclick="quickGenreSearch('rock kapak karaoke')">🎸 Rock Kapak</button>
+            <button class="genre-card g4" onclick="quickGenreSearch('jiwang 90an karaoke')">💔 Jiwang</button>
+            <button class="genre-card g5" onclick="quickGenreSearch('dangdut karaoke')">💃 Dangdut</button>
+            <button class="genre-card g6" onclick="quickGenreSearch('english karaoke hits')">🌍 Inggeris</button>
           </div>
-
           <div id="rec-list" class="pill-group" style="margin-top:0;"></div>
           <div id="search-status" style="font-size:0.8rem;color:var(--muted);"></div>
           <div id="results-grid" class="results-grid"></div>
         </div>
 
-        <!-- TAB 2: OFFLINE & SMART LYRICS -->
-        <div id="tab-local" class="tab-pane">
-          <div class="box"><div class="box-title">💾 Fail Video/Audio Offline (MP4, WebM, MKV, MP3 + .LRC)</div><div class="input-row"><label class="btn-cyan file-btn">🎬 Pilih Fail<input type="file" multiple accept="video/*,audio/*,.mkv,.mp4,.webm,.mp3,.lrc" hidden onchange="handleLocalFiles(this.files)" /></label><label class="btn-primary file-btn">📂 Pilih Folder<input type="file" webkitdirectory multiple hidden onchange="handleLocalFiles(this.files)" /></label></div></div>
+        <!-- TAB: MUSIC MODE (NON-KARAOKE DEDICATED COLLECTION) -->
+        <div id="tab-music" class="tab-pane">
           <div class="box">
-            <div class="box-title">📜 Custom Lyrics Display, Font &amp; Warna (TV)</div>
-            <div class="input-row" style="margin-bottom:7px;">
-              <select id="sel-lyric-font" onchange="updateLyricsStyle()"><option value="Inter, sans-serif">Font: Moden Sans</option><option value="Georgia, serif">Font: Klasik Serif</option><option value="monospace">Font: Studio Mono</option><option value="Impact, sans-serif">Font: Tebal Konsert</option></select>
-              <select id="sel-lyric-size" onchange="updateLyricsStyle()"><option value="30">Saiz: 30px</option><option value="40" selected>Saiz: 40px</option><option value="52">Saiz: 52px</option></select>
-              <select id="sel-lyric-color" onchange="updateLyricsStyle()"><option value="neon">Warna: Neon Cyan</option><option value="gold">Warna: Emas VIP</option><option value="white">Warna: Putih</option><option value="rainbow">Warna: Pelangi</option></select>
-              <button class="btn-cyan btn-sm" id="btn-tv-lyrics" onclick="toggleTvLyricsOverlay()">📺 Papar Lirik di TV</button>
+            <div class="box-title" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>🎧 Music Mode — Pemain Muzik Asal (Non-Karaoke)</span>
+              <div style="display:flex;gap:5px;"><button class="btn-sm" id="btn-auto-bgm" onclick="toggleAutoBgm()">📻 Auto-BGM: OFF</button><button class="btn-cyan btn-sm" onclick="playMusicPlaylistAll()">▶ Main Semua</button></div>
             </div>
-            <textarea id="txt-smart-lyrics" rows="4" placeholder="Tampal lirik lagu atau fail .lrc di sini..." oninput="syncLyricsToTv()"></textarea>
+            <div class="input-row" style="margin-bottom:8px;">
+              <input type="text" id="mus-search-inp" placeholder="Cari lagu asal, album atau artis..." onkeydown="if(event.key==='Enter') searchOriginalMusic()" />
+              <button class="btn-primary btn-sm" onclick="searchOriginalMusic()">Cari Lagu Asal</button>
+              <button class="btn-sm" onclick="toggleTvLoungeMode()" id="btn-tv-lounge">🖼️ Cover Lounge TV</button>
+            </div>
+            <div class="pill-group" style="margin-top:0;">
+              <button class="btn-sm" onclick="filterMusicCollection('all')">Semua</button>
+              <button class="btn-sm" onclick="filterMusicCollection('Pop')">Pop</button>
+              <button class="btn-sm" onclick="filterMusicCollection('Rock')">Rock</button>
+              <button class="btn-sm" onclick="filterMusicCollection('Santai')">Santai / Jazz</button>
+              <button class="btn-sm" onclick="filterMusicCollection('fav')">⭐ Muzik Favorit</button>
+            </div>
           </div>
-          <div class="box" style="flex:1;display:flex;flex-direction:column;"><input type="text" id="local-filter" placeholder="Tapis senarai fail..." oninput="renderLocalLibrary()" style="margin-bottom:7px;" /><div id="local-count" style="font-size:0.8rem;color:var(--muted);">Tiada fail dimuatkan.</div><div id="local-list" class="local-list"></div></div>
+          <div class="box"><div class="box-title">💿 Koleksi Muzik, Artis &amp; Album</div><div id="music-collection-list" class="local-list"></div></div>
+          <div class="box"><div class="box-title">🕘 Sejarah Muzik Dimainkan</div><div id="music-history-list" class="local-list"></div></div>
         </div>
 
-        <!-- TAB 3: STUDIO AUDIO, MIC 1 & 2, DELAY, NOISE REDUCTION, ECHO/REVERB PRESETS -->
+        <!-- TAB: LOCAL SONG LIBRARY & SMART LYRICS -->
+        <div id="tab-local" class="tab-pane">
+          <div class="box">
+            <div class="box-title" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>📁 Pengurus Pustaka Lagu (<span id="db-count">0</span> Rekod)</span>
+              <div style="display:flex;gap:5px;"><button class="btn-sm" onclick="checkLibraryIntegrity()">🔍 Semak Duplikat &amp; Hilang</button><label class="btn-sm" style="cursor:pointer;">⬆ CSV/JSON<input type="file" accept=".csv,.json" hidden onchange="importCatalogFile(this.files[0])" /></label></div>
+            </div>
+            <div class="input-row" style="margin-bottom:7px;">
+              <label class="btn-cyan file-btn">🎬 Import Fail Video/Audio<input type="file" multiple accept="video/*,audio/*,.mkv,.mp4,.webm,.mp3,.lrc" hidden onchange="handleLocalFiles(this.files)" /></label>
+              <label class="btn-primary file-btn">📂 Imbas Folder Lagu<input type="file" webkitdirectory multiple hidden onchange="handleLocalFiles(this.files)" /></label>
+            </div>
+            <div id="lib-stats-bar" style="font-size:0.78rem;color:var(--cyan);"></div>
+          </div>
+          <div class="box">
+            <div class="box-title">📜 Custom Lyrics Display, Font &amp; Warna (TV)</div>
+            <div class="input-row" style="margin-bottom:6px;">
+              <select id="sel-lyric-font" onchange="updateLyricsStyle()"><option value="Inter, sans-serif">Font: Sans</option><option value="Georgia, serif">Font: Serif</option><option value="monospace">Font: Mono</option><option value="Impact, sans-serif">Font: Konsert</option></select>
+              <select id="sel-lyric-size" onchange="updateLyricsStyle()"><option value="30">30px</option><option value="40" selected>40px</option><option value="52">52px</option></select>
+              <select id="sel-lyric-color" onchange="updateLyricsStyle()"><option value="neon">Neon Cyan</option><option value="gold">Emas VIP</option><option value="white">Putih</option><option value="rainbow">Pelangi</option></select>
+              <button class="btn-cyan btn-sm" id="btn-tv-lyrics" onclick="toggleTvLyricsOverlay()">📺 Lirik TV</button>
+            </div>
+            <textarea id="txt-smart-lyrics" rows="3" placeholder="Tampal lirik atau fail .lrc..." oninput="syncLyricsToTv()"></textarea>
+          </div>
+          <div class="box" style="flex:1;display:flex;flex-direction:column;">
+            <div class="input-row" style="margin-bottom:7px;">
+              <input type="text" id="local-filter" placeholder="Tapis lagu tempatan/katalog..." oninput="renderLocalLibrary()" />
+              <select id="sel-lib-sort" onchange="renderLocalLibrary()" style="max-width:130px;"><option value="az">Susun A–Z</option><option value="genre">Ikut Genre</option><option value="lang">Ikut Bahasa</option></select>
+            </div>
+            <div id="local-count" style="font-size:0.79rem;color:var(--muted);"></div>
+            <div id="local-list" class="local-list"></div>
+          </div>
+        </div>
+
+        <!-- TAB: FAMILY ENTERTAINMENT HUB -->
+        <div id="tab-family" class="tab-pane">
+          <div class="box">
+            <div class="box-title">👨‍👩‍👧‍👦 Profil Ahli Keluarga &amp; Statistik Penyanyi</div>
+            <div class="input-row" style="margin-bottom:7px;">
+              <input type="text" id="fam-name-inp" placeholder="Nama Ahli Keluarga (cth: Ayah / Adik)" />
+              <button class="btn-primary btn-sm" onclick="addFamilyProfile()">+ Tambah Profil</button>
+              <button class="btn-gold btn-sm" onclick="spinRandomSinger()">🎡 Pilih Penyanyi Rawak</button>
+            </div>
+            <div id="family-profiles-list" class="local-list"></div>
+          </div>
+          <div class="box">
+            <div class="box-title">🎂 Ucapan Hari Jadi, Cabaran &amp; Family Photo Slideshow</div>
+            <div class="input-row" style="margin-bottom:7px;">
+              <input type="text" id="fam-bday-inp" placeholder="Nama sambutan hari jadi..." />
+              <button class="btn-gold btn-sm" onclick="sendBirthdayGreetingTv()">🎂 Papar Ucapan di TV</button>
+              <button class="btn-cyan btn-sm" onclick="startSingingChallenge()">⚔️ Cabaran Nyanyian</button>
+            </div>
+            <div class="input-row">
+              <label class="btn-primary file-btn">🖼️ Pilih Gambar Slideshow Keluarga<input type="file" multiple accept="image/*" hidden onchange="loadFamilySlideshowPhotos(this.files)" /></label>
+              <button class="btn-sm" id="btn-slideshow-tv" onclick="toggleFamilySlideshowTv()">📺 Slideshow TV: OFF</button>
+            </div>
+          </div>
+          <div class="box"><div class="box-title">🏆 Family Leaderboard &amp; Skor</div><div id="family-leaderboard-list" class="local-list"></div></div>
+        </div>
+
+        <!-- TAB: AUDIO CONTROL CENTRE -->
         <div id="tab-studio" class="tab-pane">
           <div class="box">
-            <div class="box-title">🎙️ Mic 1 &amp; 2, Kalibrasi Delay, Noise Reduction &amp; Vocal Enhance</div>
-            <div class="input-row" style="margin-bottom:8px;">
+            <div class="box-title" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>🎙️ Audio Control Centre &amp; Ujian Peranti</span>
+              <span id="audio-latency-pill" class="status-pill">Latency: ~0ms</span>
+            </div>
+            <div class="input-row" style="margin-bottom:7px;">
               <button class="btn-primary btn-sm" id="btn-mic-studio" onclick="toggleMicStudio()">🎙️ Hidupkan Mic</button>
-              <select id="sel-mic1-dev" style="max-width:155px;"><option value="default">Mic 1: Default</option></select>
-              <select id="sel-mic2-dev" style="max-width:155px;"><option value="none">Mic 2: Virtual/Tiada</option></select>
+              <button class="btn-cyan btn-sm" onclick="runAudioDeviceTest()">🔊 Uji Audio (Tone)</button>
               <button class="btn-danger btn-sm" id="btn-rec-start" onclick="toggleVoiceRecording()">⏺️ Rekod</button>
               <span id="rec-timer-pill" class="status-pill">00:00</span>
+            </div>
+            <div class="input-row" style="margin-bottom:7px;">
+              <select id="sel-mic1-dev"><option value="default">Mic 1: Default</option></select>
+              <select id="sel-mic2-dev"><option value="none">Mic 2: Virtual/Tiada</option></select>
+              <select id="sel-audio-out" onchange="changeAudioOutputDevice(this.value)"><option value="default">Output: Default Speaker</option></select>
             </div>
             <div class="pill-group" style="margin-top:0;margin-bottom:8px;">
               <button class="btn-sm btn-active" id="btn-noise-red" onclick="toggleNoiseReduction()">🛡️ Noise Reduction: ON</button>
@@ -253,131 +317,109 @@
               <div class="vol-item"><span>🏛️ Reverb: <strong id="lbl-reverb">30%</strong></span><input type="range" id="rng-reverb" min="0" max="80" value="30" oninput="updateMicDsp()" /></div>
               <div class="vol-item"><span>✨ Treble: <strong id="lbl-treble">0dB</strong></span><input type="range" id="rng-treble" min="-10" max="12" value="0" oninput="updateBassTreble()" /></div>
             </div>
-            <div class="input-row" style="margin-bottom:8px;">
-              <select id="sel-echo-preset" onchange="applyEchoPreset(this.value)">
-                <option value="custom">Echo Preset: Tersuai</option>
-                <option value="off">Echo: Off (0%)</option>
-                <option value="room">Echo: Bilik Kecil (18%)</option>
-                <option value="ktv" selected>Echo: KTV Klasik (32%)</option>
-                <option value="concert">Echo: Konsert (55%)</option>
-              </select>
-              <select id="sel-reverb-preset" onchange="applyReverbPreset(this.value)">
-                <option value="custom">Reverb Preset: Tersuai</option>
-                <option value="off">Reverb: Off (0%)</option>
-                <option value="studio">Reverb: Studio (22%)</option>
-                <option value="hall" selected>Reverb: Dewan (38%)</option>
-                <option value="arena">Reverb: Arena (65%)</option>
-              </select>
+            <div class="input-row" style="margin-bottom:7px;">
+              <select id="sel-echo-preset" onchange="applyEchoPreset(this.value)"><option value="custom">Echo Preset</option><option value="off">Off</option><option value="room">Bilik Kecil</option><option value="ktv" selected>KTV Klasik</option><option value="concert">Konsert</option></select>
+              <select id="sel-reverb-preset" onchange="applyReverbPreset(this.value)"><option value="custom">Reverb Preset</option><option value="off">Off</option><option value="studio">Studio</option><option value="hall" selected>Dewan</option><option value="arena">Arena</option></select>
             </div>
             <div id="recordings-list" class="local-list"></div>
           </div>
-
-          <div class="box">
-            <div class="box-title">🎛️ Equalizer Muzik &amp; Soundboard</div>
-            <div class="pill-group" style="margin-top:0;margin-bottom:8px;">
-              <button class="btn-sm btn-active" id="eq-normal" onclick="setEqPreset('normal')">Normal</button>
-              <button class="btn-sm" id="eq-bass" onclick="setEqPreset('bass')">Bass Boost</button>
-              <button class="btn-sm" id="eq-vocal" onclick="setEqPreset('vocal')">Vocal Clear</button>
-              <button class="btn-sm" id="eq-club" onclick="setEqPreset('club')">Club</button>
-            </div>
-            <div class="sfx-grid"><button class="sfx-btn" onclick="triggerSfx('applause')">👏 Tepuk</button><button class="sfx-btn" onclick="triggerSfx('cheer')">🎉 Sorak</button><button class="sfx-btn" onclick="triggerSfx('drum')">🥁 Drum</button><button class="sfx-btn" onclick="triggerSfx('airhorn')">📣 Horn</button></div>
-          </div>
+          <div class="box"><div class="box-title">🎛️ EQ &amp; Soundboard</div><div class="pill-group" style="margin-top:0;margin-bottom:7px;"><button class="btn-sm btn-active" id="eq-normal" onclick="setEqPreset('normal')">Normal</button><button class="btn-sm" id="eq-bass" onclick="setEqPreset('bass')">Bass Boost</button><button class="btn-sm" id="eq-vocal" onclick="setEqPreset('vocal')">Vocal Clear</button><button class="btn-sm" id="eq-club" onclick="setEqPreset('club')">Club</button></div><div class="sfx-grid"><button class="sfx-btn" onclick="triggerSfx('applause')">👏 Tepuk</button><button class="sfx-btn" onclick="triggerSfx('cheer')">🎉 Sorak</button><button class="sfx-btn" onclick="triggerSfx('drum')">🥁 Drum</button><button class="sfx-btn" onclick="triggerSfx('airhorn')">📣 Horn</button></div></div>
         </div>
 
-        <!-- TAB 4: PA SYSTEM, ADS & SCREEN SAVER -->
+        <!-- TAB: PA, DISPLAY BRIGHTNESS/SCALING, ADS & NOTIFICATIONS -->
         <div id="tab-pa" class="tab-pane">
           <div class="box">
             <div class="box-title">📢 PA System, Pengumuman &amp; Kecemasan</div>
-            <div class="input-row" style="margin-bottom:7px;"><button class="btn-danger btn-sm" id="btn-pa-ptt2" onclick="togglePaTalkover()">📢 PA Talkover [P]</button><button class="btn-danger btn-sm" onclick="triggerEmergencyAlert()">🚨 Kecemasan TV</button><button class="btn-sm" onclick="clearEmergencyAlert()">✓ Tamat</button></div>
+            <div class="input-row" style="margin-bottom:7px;"><button class="btn-danger btn-sm" id="btn-pa-ptt2" onclick="togglePaTalkover()">📢 PA Talkover [P]</button><button class="btn-danger btn-sm" onclick="triggerEmergencyAlert()">🚨 Kecemasan</button><button class="btn-sm" onclick="clearEmergencyAlert()">✓ Tamat</button></div>
             <div class="input-row" style="margin-bottom:7px;"><input type="text" id="pa-msg-input" placeholder="Taip pengumuman Ding-Dong..." onkeydown="if(event.key==='Enter') sendPaAnnouncement()" /><button class="btn-cyan btn-sm" onclick="sendPaAnnouncement()">🔔 Umum</button></div>
-            <div class="pill-group" style="margin-top:0;"><button class="btn-sm" onclick="quickPaPreset('Pesanan makanan dan minuman anda sudah siap.')">🍽️ Makanan Siap</button><button class="btn-sm" onclick="quickPaPreset('Masa sesi bilik anda tinggal 5 minit lagi.')">⏰ Masa 5m</button><button class="btn-sm" onclick="quickPaPreset('Sila alihkan kenderaan anda.')">🚗 Alih Kereta</button></div>
           </div>
           <div class="box">
-            <div class="box-title">📺 Iklan TV, Screen Saver &amp; Info Kedai</div>
-            <div class="input-row" style="margin-bottom:7px;"><input type="text" id="inp-shop-name" placeholder="Nama Kedai" /><input type="text" id="inp-shop-wifi" placeholder="Wi-Fi Kedai" /></div>
-            <div class="input-row" style="margin-bottom:7px;"><input type="text" id="inp-shop-promo" placeholder="Teks Promosi Kedai..." /><button class="btn-primary btn-sm" onclick="saveShopBranding()">💾 Simpan</button></div>
+            <div class="box-title">🖥️ Kawalan Paparan (Display, Kecerahan, Logo &amp; Screen Saver)</div>
+            <div class="vol-grid-3" style="margin-bottom:7px;">
+              <div class="vol-item"><span>☀️ Cerah: <strong id="lbl-bright">100%</strong></span><input type="range" id="rng-bright" min="50" max="120" value="100" oninput="updateDisplayAdjust()" /></div>
+              <div class="vol-item"><span>🔍 Skala: <strong id="lbl-scale">100%</strong></span><input type="range" id="rng-scale" min="85" max="115" value="100" oninput="updateDisplayAdjust()" /></div>
+            </div>
             <div class="input-row" style="margin-bottom:7px;">
-              <label class="btn-sm" style="cursor:pointer;background:var(--surface);border:1px solid var(--border);">🖼️ Muat Naik Iklan TV<input type="file" accept="image/*" hidden onchange="uploadTvAdImage(this.files[0])" /></label>
-              <select id="sel-saver-mins" onchange="setScreenSaverMins(this.value)"><option value="3">Screen Saver: 3m Idle</option><option value="5">Screen Saver: 5m Idle</option><option value="0">Screen Saver: Off</option></select>
+              <label class="btn-sm" style="cursor:pointer;">👑 Logo Kedai<input type="file" accept="image/*" hidden onchange="uploadCustomLogo(this.files[0])" /></label>
+              <label class="btn-sm" style="cursor:pointer;">🖼️ Iklan TV<input type="file" accept="image/*" hidden onchange="uploadTvAdImage(this.files[0])" /></label>
+              <select id="sel-saver-mins" onchange="setScreenSaverMins(this.value)"><option value="3">Saver: 3m</option><option value="5">Saver: 5m</option><option value="0">Saver: Off</option></select>
               <button class="btn-cyan btn-sm" onclick="toggleTvScreenSaver(true)">🌙 Uji Saver</button>
             </div>
-            <div class="input-row"><input type="text" id="marquee-input" placeholder="Mesej Ticker Bawah TV..." /><button class="btn-sm" onclick="sendMarquee()">Hantar</button></div>
+            <div class="input-row"><input type="text" id="inp-shop-name" placeholder="Nama Kedai" /><input type="text" id="inp-shop-wifi" placeholder="Wi-Fi Kedai" /><input type="text" id="inp-shop-promo" placeholder="Promo" /><button class="btn-primary btn-sm" onclick="saveShopBranding()">💾</button></div>
           </div>
+          <div class="box"><div class="box-title" style="display:flex;justify-content:space-between;align-items:center;"><span>🔔 Sejarah Notifikasi</span><button class="btn-sm" onclick="clearNotifHistory()">Kosongkan</button></div><div id="notif-history-list" class="local-list" style="max-height:140px;overflow-y:auto;"></div></div>
         </div>
 
-        <!-- TAB 5: AHLI & PENDAHULU -->
+        <!-- TAB: MEMBERS -->
         <div id="tab-members" class="tab-pane">
           <div class="box"><div class="box-title">🪪 Keahlian &amp; Mata Ganjaran</div><div class="input-row" style="margin-bottom:7px;"><input type="text" id="mem-phone" placeholder="No. Telefon" /><input type="text" id="mem-name" placeholder="Nama Penuh" /><button class="btn-primary btn-sm" onclick="registerMember()">+ Daftar</button></div><input type="text" id="mem-search" placeholder="Cari ahli..." oninput="renderMembers()" style="margin-bottom:6px;" /><div id="members-list" class="local-list"></div></div>
-          <div class="box"><div class="box-title">🏆 Papan Pendahulu Sesi</div><div id="leaderboard-list" class="local-list"></div></div>
+          <div class="box"><div class="box-title">🏆 Singers Leaderboard</div><div id="leaderboard-list" class="local-list"></div></div>
         </div>
 
-        <!-- TAB 6: BIL, PEMASA, AUTO-RENEW, GRACE & DUITNOW -->
+        <!-- TAB: BILLING & ROOM MANAGEMENT -->
         <div id="tab-billing" class="tab-pane">
           <div class="box">
-            <div class="box-title">🏢 Sesi Bilik, Grace Period &amp; Auto-Renewal</div>
+            <div class="box-title">🏢 Pengurusan Bilik, Grace Period &amp; Auto-Renewal</div>
             <div class="input-row" style="margin-bottom:7px;"><input type="text" id="inp-event-name" placeholder="Nama Bilik" /><input type="text" id="inp-event-welcome" placeholder="Mesej Alu-aluan" /></div>
-            <div class="input-row" style="margin-bottom:7px;">
-              <select id="inp-timer-mins"><option value="0">Tanpa Had</option><option value="60">1 Jam</option><option value="120">2 Jam</option><option value="180">3 Jam</option><option value="12">Uji 12m</option></select>
-              <select id="inp-grace-mins" onchange="gracePeriodMins=Number(this.value); safeStorage.set('ktv_grace_mins', this.value)"><option value="2">Grace: 2m</option><option value="3" selected>Grace: 3m</option><option value="5">Grace: 5m</option><option value="0">Grace: 0m</option></select>
-              <button class="btn-primary btn-sm" onclick="openHostAction(startOrUpdateSession)">▶ Mula Sesi</button>
-            </div>
-            <div class="pill-group" style="margin-top:0;">
-              <button class="btn-sm" id="btn-auto-renew" onclick="toggleAutoRenew()">🔄 Auto-Renew: OFF</button>
-              <button class="btn-cyan btn-sm" onclick="extendSession(15)">+15m</button><button class="btn-cyan btn-sm" onclick="extendSession(30)">+30m</button><button class="btn-cyan btn-sm" onclick="extendSession(60)">+1j</button>
-              <button class="btn-danger btn-sm" onclick="openHostAction(resetFullSession)">🔄 Reset</button>
-            </div>
+            <div class="input-row" style="margin-bottom:7px;"><select id="inp-timer-mins"><option value="0">Tanpa Had</option><option value="60">1 Jam</option><option value="120">2 Jam</option><option value="180">3 Jam</option><option value="12">Uji 12m</option></select><select id="inp-grace-mins" onchange="gracePeriodMins=Number(this.value); safeStorage.set('ktv_grace_mins', this.value)"><option value="2">Grace: 2m</option><option value="3" selected>Grace: 3m</option><option value="5">Grace: 5m</option><option value="0">Grace: 0m</option></select><button class="btn-primary btn-sm" onclick="openHostAction(startOrUpdateSession)">▶ Mula Sesi</button></div>
+            <div class="pill-group" style="margin-top:0;"><button class="btn-sm" id="btn-auto-renew" onclick="toggleAutoRenew()">🔄 Auto-Renew: OFF</button><button class="btn-cyan btn-sm" onclick="extendSession(15)">+15m</button><button class="btn-cyan btn-sm" onclick="extendSession(30)">+30m</button><button class="btn-cyan btn-sm" onclick="extendSession(60)">+1j</button><button class="btn-danger btn-sm" onclick="openHostAction(resetFullSession)">🔄 Reset</button></div>
           </div>
           <div class="box">
             <div class="box-title">🧾 Kalkulator Bil &amp; DuitNow QR</div>
-            <div class="input-row" style="margin-bottom:7px;"><input type="number" id="inp-hourly-rate" min="0" placeholder="Kadar/Jam (RM)" onchange="updateBillingConfig()" /><button class="btn-sm" onclick="addAddonItem('Lagu VIP', 2)">+ VIP RM2</button><button class="btn-sm" onclick="addAddonItem('Minuman', 5)">+ Minum RM5</button><button class="btn-sm" onclick="addAddonItem('Snek', 10)">+ Snek RM10</button></div>
+            <div class="input-row" style="margin-bottom:7px;"><input type="number" id="inp-hourly-rate" min="0" placeholder="Kadar/Jam" onchange="updateBillingConfig()" /><button class="btn-sm" onclick="addAddonItem('Lagu VIP', 2)">+ VIP RM2</button><button class="btn-sm" onclick="addAddonItem('Minuman', 5)">+ Minum RM5</button><button class="btn-sm" onclick="addAddonItem('Snek', 10)">+ Snek RM10</button></div>
             <div class="input-row" style="margin-bottom:7px;"><input type="text" id="inp-addon-name" placeholder="Add-on lain..." /><input type="number" id="inp-addon-price" min="0" step="0.5" placeholder="RM" style="max-width:90px;" /><button class="btn-primary btn-sm" onclick="addCustomAddon()">+</button></div>
             <div id="addons-list" class="local-list" style="margin-bottom:7px;"></div>
             <div id="billing-summary" class="billing-summary"></div>
             <div class="pill-group" style="margin-top:0;"><button class="btn-gold" onclick="openDuitNowModal()">💳 Bayar &amp; Auto-Buka Bilik</button><button class="btn-success btn-sm" onclick="exportSessionReport('txt')">📄 Ringkasan (.txt)</button></div>
           </div>
+        </div>
+
+        <!-- TAB: SETTINGS CENTRE (M. SETTINGS CENTRE) -->
+        <div id="tab-settings" class="tab-pane">
           <div class="box">
-            <div class="box-title">🎨 Tema, Skip Voting &amp; Had Tetamu</div>
+            <div class="box-title">🎨 Tema, Dark/Light Mode &amp; Latar Belakang Tersuai</div>
+            <div class="pill-group" style="margin-top:0;margin-bottom:7px;">
+              <button class="btn-sm btn-active" id="thm-neon" onclick="setTheme('neon')">🟣 Neon</button>
+              <button class="btn-sm" id="thm-gold" onclick="setTheme('gold')">🟡 Gold VIP</button>
+              <button class="btn-sm" id="thm-midnight" onclick="setTheme('midnight')">🔵 Midnight</button>
+              <button class="btn-sm" id="thm-light" onclick="setTheme('light')">☀️ Light Mode</button>
+              <button class="btn-sm btn-active" id="btn-dyn-accent" onclick="toggleDynamicAccent()">✨ Auto-Aksen</button>
+            </div>
+            <div class="input-row"><label class="btn-sm" style="cursor:pointer;">🖼️ Gambar Latar Belakang Tersuai<input type="file" accept="image/*" hidden onchange="uploadCustomBg(this.files[0])" /></label><button class="btn-sm" onclick="clearCustomBg()">✕ Buang Latar</button></div>
+          </div>
+          <div class="box">
+            <div class="box-title">⚙️ Keutamaan Muzik, Rangkaian, Keselamatan &amp; Storan</div>
             <div class="input-row" style="margin-bottom:7px;">
               <select id="sel-yt-quality" onchange="setYtQuality(this.value)"><option value="hd720">YouTube: 720p HD</option><option value="large">YouTube: 480p Laju</option></select>
               <select id="inp-guest-limit" onchange="setGuestSongLimit(this.value)"><option value="2">Had Tetamu: 2</option><option value="3">Had Tetamu: 3</option><option value="5">Had Tetamu: 5</option><option value="0">Tanpa Had</option></select>
-              <select id="sel-skip-votes" onchange="skipVoteThreshold=Number(this.value); safeStorage.set('ktv_skip_thresh', this.value)"><option value="2">Skip Vote: 2 Undi</option><option value="3" selected>Skip Vote: 3 Undi</option><option value="5">Skip Vote: 5 Undi</option></select>
+              <select id="sel-skip-votes" onchange="skipVoteThreshold=Number(this.value); safeStorage.set('ktv_skip_thresh', this.value)"><option value="2">Skip Vote: 2</option><option value="3" selected>Skip Vote: 3</option><option value="5">Skip Vote: 5</option></select>
               <select id="inp-buffer-sec" onchange="bufferCountdownSec=Number(this.value); safeStorage.set('ktv_buf_sec', this.value)"><option value="0">Jeda: 0s</option><option value="3">Jeda: 3s</option><option value="5" selected>Jeda: 5s</option></select>
             </div>
-            <div class="pill-group" style="margin-top:0;"><button class="btn-sm btn-active" id="thm-neon" onclick="setTheme('neon')">🟣 Neon</button><button class="btn-sm" id="thm-gold" onclick="setTheme('gold')">🟡 Gold VIP</button><button class="btn-sm" id="thm-midnight" onclick="setTheme('midnight')">🔵 Midnight</button><button class="btn-sm btn-active" id="btn-dyn-accent" onclick="toggleDynamicAccent()">✨ Auto-Aksen</button></div>
+            <div class="pill-group" style="margin-top:0;">
+              <button class="btn-cyan btn-sm" onclick="exportSettingsOnly()">⬇ Eksport Tetapan</button>
+              <label class="file-btn-outline">⬆ Import Tetapan<input type="file" accept=".json" hidden onchange="importSettingsOnly(this.files[0])" /></label>
+              <button class="btn-sm" onclick="clearAppCaches()">🧹 Clear Cache</button>
+              <button class="btn-sm" onclick="restartSystem()">🔄 Restart Sistem</button>
+              <button class="btn-danger btn-sm" onclick="openHostAction(resetAllSettingsToDefault)">⚠️ Reset Lalai</button>
+            </div>
           </div>
         </div>
 
-        <!-- TAB 7: AKAUN ADMIN, RBAC, 2FA, ACTIVITY LOG & AUTO-LOGOUT -->
+        <!-- TAB: AKAUN ADMIN -->
         <div id="tab-account" class="tab-pane">
-          <div class="box">
-            <div class="box-title">🔐 Status Akaun Admin &amp; Kawalan Akses (RBAC)</div>
-            <div id="acc-profile-card" style="font-size:0.84rem;margin-bottom:8px;">Belum log masuk.</div>
-            <div class="input-row" style="margin-bottom:8px;">
-              <button class="btn-primary btn-sm" onclick="openAuthModal('login')">🔑 Sign In / Tukar Akaun</button>
-              <button class="btn-cyan btn-sm" onclick="openAuthModal('signup')">📝 Daftar Admin Baharu</button>
-              <button class="btn-danger btn-sm" onclick="logoutAdmin()">🚪 Log Keluar</button>
-            </div>
-            <div class="input-row">
-              <select id="sel-auto-logout" onchange="setAutoLogoutMins(this.value)"><option value="0">Auto-Logout: Off</option><option value="10">Auto-Logout: 10 Minit</option><option value="30" selected>Auto-Logout: 30 Minit</option></select>
-              <button class="btn-sm" id="btn-toggle-2fa" onclick="toggleCurrentAdmin2FA()">🛡️ 2FA: OFF</button>
-              <button class="btn-sm" onclick="changeSuperAdminCode()">🗝️ Kod Super Admin</button>
-            </div>
-          </div>
-          <div class="box">
-            <div class="box-title">📜 Login Activity History</div>
-            <div id="login-activity-list" class="local-list" style="max-height:210px;overflow-y:auto;"></div>
-          </div>
+          <div class="box"><div class="box-title">🔐 Akaun Admin &amp; RBAC</div><div id="acc-profile-card" style="font-size:0.84rem;margin-bottom:8px;">Belum log masuk.</div><div class="input-row" style="margin-bottom:8px;"><button class="btn-primary btn-sm" onclick="openAuthModal('login')">🔑 Sign In</button><button class="btn-cyan btn-sm" onclick="openAuthModal('signup')">📝 Daftar Admin</button><button class="btn-danger btn-sm" onclick="logoutAdmin()">🚪 Log Keluar</button></div><div class="input-row"><select id="sel-auto-logout" onchange="setAutoLogoutMins(this.value)"><option value="0">Auto-Logout: Off</option><option value="10">10 Minit</option><option value="30" selected>30 Minit</option></select><button class="btn-sm" id="btn-toggle-2fa" onclick="toggleCurrentAdmin2FA()">🛡️ 2FA: OFF</button><button class="btn-sm" onclick="changeSuperAdminCode()">🗝️ Kod Super</button></div></div>
+          <div class="box"><div class="box-title">📜 Login Activity History</div><div id="login-activity-list" class="local-list" style="max-height:200px;overflow-y:auto;"></div></div>
         </div>
 
-        <!-- TAB 8: MULTI-ROOM, ADMIN SALES & HEALTH -->
+        <!-- TAB: ADMIN, MULTI-ROOM, DIAGNOSTICS & ERROR LOG -->
         <div id="tab-admin" class="tab-pane">
-          <div class="box"><div class="box-title">🩺 System Health Monitor</div><div id="health-grid" class="kpi-grid"></div></div>
+          <div class="box"><div class="box-title" style="display:flex;justify-content:space-between;align-items:center;"><span>🩺 System Health &amp; Diagnostik</span><button class="btn-sm" onclick="runSystemDiagnostics()">🧪 Jalankan Ujian</button></div><div id="health-grid" class="kpi-grid"></div><div id="diag-result" style="font-size:0.78rem;color:var(--cyan);"></div></div>
           <div class="box"><div class="box-title" style="display:flex;justify-content:space-between;align-items:center;"><span>🏢 Multi-Room Manager</span><button class="btn-primary btn-sm" onclick="createNewRoom()">+ Bilik</button></div><div id="multiroom-grid" class="multiroom-grid"></div></div>
-          <div class="box"><div class="box-title">📊 Admin Jualan &amp; Sejarah Sesi</div><div id="admin-kpi-grid" class="kpi-grid"></div><div id="sales-log-list" class="local-list" style="max-height:130px;overflow-y:auto;"></div></div>
-          <div class="box"><div class="box-title">💾 Backup &amp; Auto-Update</div><p id="sw-update-status" style="font-size:0.76rem;color:var(--muted);margin-bottom:7px;">Menyemak...</p><div class="pill-group" style="margin-top:0;"><button class="btn-cyan btn-sm" onclick="exportFullBackup()">⬇ Backup</button><label class="file-btn-outline">⬆ Restore<input type="file" accept=".json" hidden onchange="restoreFullBackup(this.files[0])" /></label><button class="btn-primary btn-sm" onclick="checkAppUpdate()">🔄 Kemas Kini</button><button class="btn-danger btn-sm" onclick="requireRole('Super Admin', clearAdminSales)">🗑️ Padam Jualan</button></div></div>
+          <div class="box"><div class="box-title">📊 Admin Jualan</div><div id="admin-kpi-grid" class="kpi-grid"></div><div id="sales-log-list" class="local-list" style="max-height:110px;overflow-y:auto;"></div></div>
+          <div class="box"><div class="box-title">🐞 Error Log &amp; Pemulihan</div><div id="error-log-list" class="local-list" style="max-height:100px;overflow-y:auto;margin-bottom:8px;"></div><div class="pill-group" style="margin-top:0;"><button class="btn-cyan btn-sm" onclick="exportFullBackup()">⬇ Backup</button><label class="file-btn-outline">⬆ Restore<input type="file" accept=".json" hidden onchange="restoreFullBackup(this.files[0])" /></label><button class="btn-primary btn-sm" onclick="checkAppUpdate()">🔄 Update</button><button class="btn-danger btn-sm" onclick="requireRole('Super Admin', clearAdminSales)">🗑️ Padam Jualan</button></div></div>
         </div>
 
-        <!-- TAB 9: 10 MODUL MAJLIS (DIKEKALKAN TANPA SENTUH) -->
+        <!-- TAB: 10 MODUL MAJLIS (DIKEKALKAN TANPA SENTUH) -->
         <div id="tab-majlis" class="tab-pane">
           <div class="box"><div class="box-title">🎉 Mod Acara &amp; Majlis Khas</div><div class="pill-group" style="margin-top:0;"><button class="btn-sm btn-active" id="ev-wedding" onclick="setMajlisPreset('wedding')">💍 Wedding Mode</button><button class="btn-sm" id="ev-birthday" onclick="setMajlisPreset('birthday')">🎂 Birthday Mode</button><button class="btn-sm" id="ev-dinner" onclick="setMajlisPreset('dinner')">🥂 Annual Dinner</button><button class="btn-sm" id="ev-closing" onclick="triggerClosingCeremony()">🎆 Closing Ceremony</button></div></div>
           <div class="box"><div class="box-title">🎙️ VIP Intro, Host/MC Display &amp; Anugerah</div><div class="input-row" style="margin-bottom:7px;"><input type="text" id="mj-vip-name" placeholder="Nama VIP / Pengantin" /><input type="text" id="mj-vip-title" placeholder="Jawatan / Ucapan" /><button class="btn-gold btn-sm" onclick="showVipIntroOnTv()">🌟 VIP Intro</button><button class="btn-primary btn-sm" onclick="showAwardOnTv()">🏆 Anugerah</button></div><div class="input-row"><input type="text" id="mj-mc-note" placeholder="Nota MC..." /><button class="btn-cyan btn-sm" onclick="showMcDisplayOnTv()">🎤 Papar TV</button><button class="btn-sm" onclick="hideMajlisTvOverlay()">✕ Tutup</button></div></div>
@@ -385,7 +427,7 @@
         </div>
       </main>
 
-      <!-- KARAFUN RIGHT STAGE & AUDIO DRAWER -->
+      <!-- KARAFUN RIGHT STAGE & TRANSPORT -->
       <aside class="kf-right">
         <div class="player-stage" id="player-stage">
           <div class="player-wrapper" id="player-wrapper">
@@ -402,10 +444,11 @@
           <div class="np-header"><span id="np-status-badge" class="status-tag idle">STANDBY</span><div id="np-eq" class="np-eq"><span></span><span></span><span></span></div><div id="now-playing-title" class="now-playing-title">Sedia berkaraoke</div><span id="hud-key-tempo" class="hud-badge">0 | 1.0x</span></div>
           <div class="seek-row"><span id="time-cur">0:00</span><div class="seek-wrap"><div id="seek-tooltip" class="seek-tooltip">0:00</div><input type="range" id="seek-slider" min="0" max="100" value="0" /></div><span id="time-dur">0:00</span></div>
           <div class="controls-row">
+            <button class="btn-sm" onclick="prevSong()" title="Lagu Sebelum">⏮️</button>
             <button class="btn-primary btn-sm" onclick="togglePlayPause()">⏯</button>
             <button class="btn-success btn-sm" onclick="playNextInQueue(true)">⏭</button>
             <button class="btn-sm" onclick="sendPlayerCmd('restart')">↺</button>
-            <button class="btn-sm" onclick="startWithCountIn()" title="3-2-1">🥁</button>
+            <button class="btn-sm" onclick="startWithCountIn()">🥁</button>
             <button class="btn-sm" onclick="skipIntroJump()">+15s</button>
             <button class="btn-sm" id="btn-mute" onclick="toggleMute()">🔊</button>
             <button class="btn-sm" id="btn-shuffle" onclick="toggleShuffleMode()">🔀</button>
@@ -459,27 +502,18 @@
     <div id="tv-lyrics-box" class="tv-lyrics-box"><div id="tv-lyrics-text"></div></div>
     <div id="tv-majlis-overlay" class="tv-majlis-overlay"><div id="tv-mj-tag" style="font-size:0.85rem;letter-spacing:2px;color:var(--gold);font-weight:800;">ACARA</div><h1 id="tv-mj-title" style="font-size:2.4rem;margin:6px 0;">VIP</h1><p id="tv-mj-sub" style="font-size:1.15rem;color:var(--muted);max-width:700px;"></p></div>
 
-    <div id="tv-announce-card" class="tv-announce-card">
-      <div style="font-size:0.75rem;color:var(--dyn-accent);font-weight:800;letter-spacing:1.5px;">🎤 NOW SINGING</div>
-      <div id="tv-ann-singer" style="font-size:1.5rem;font-weight:900;margin:2px 0;">Penyanyi</div>
-      <div id="tv-ann-title" style="font-size:0.95rem;color:var(--muted);">Tajuk Lagu</div>
-      <div id="tv-ann-dedicate" style="font-size:0.82rem;color:var(--gold);margin-top:2px;"></div>
-    </div>
+    <!-- FAMILY PHOTO SLIDESHOW OVERLAY ON TV -->
+    <div id="tv-slideshow" class="tv-slideshow"><img id="tv-slide-img" src="" alt="" /></div>
 
+    <div id="tv-announce-card" class="tv-announce-card"><div style="font-size:0.75rem;color:var(--dyn-accent);font-weight:800;letter-spacing:1.5px;">🎤 NOW SINGING</div><div id="tv-ann-singer" style="font-size:1.5rem;font-weight:900;margin:2px 0;">Penyanyi</div><div id="tv-ann-title" style="font-size:0.95rem;color:var(--muted);">Tajuk Lagu</div><div id="tv-ann-dedicate" style="font-size:0.82rem;color:var(--gold);margin-top:2px;"></div></div>
     <div id="tv-lounge-cover" class="tv-lounge-cover"><img id="tv-lounge-img" src="" alt="" /><div style="font-size:0.85rem;color:var(--dyn-accent);font-weight:800;">🎧 MUSIC LOUNGE</div><h1 id="tv-lounge-title" style="font-size:2.1rem;margin:6px 0;">Tajuk</h1><div id="tv-lounge-artist" style="color:var(--muted);">Artis</div></div>
 
     <div id="tv-standby" class="tv-standby">
-      <div class="tv-lobby-top">
-        <div style="display:flex;align-items:center;gap:10px;"><span style="font-size:1.6rem;">👑</span><strong class="gold-text" style="font-size:1.25rem;">ChromeKTV</strong><span class="pro-badge">PRO</span></div>
-        <div class="tv-lobby-chips"><span id="tv-standby-status" class="status-pill online">⚪ IDLE</span><span id="tv-standby-timer" class="status-pill">⏱️ Baki: Tanpa Had</span><span id="tv-clock" class="status-pill">00:00:00</span></div>
-      </div>
+      <div class="tv-lobby-top"><div style="display:flex;align-items:center;gap:10px;"><span style="font-size:1.6rem;">👑</span><strong class="gold-text" style="font-size:1.25rem;">ChromeKTV</strong><span class="pro-badge">PRO</span></div><div class="tv-lobby-chips"><span id="tv-standby-status" class="status-pill online">⚪ IDLE</span><span id="tv-standby-timer" class="status-pill">⏱️ Baki: Tanpa Had</span><span id="tv-clock" class="status-pill">00:00:00</span></div></div>
       <div class="tv-lobby-center">
         <h1 id="tv-event-title" class="gold-text" style="font-size:2.6rem;">CHROMEKTV KARAOKE LOUNGE</h1>
         <p id="tv-event-welcome" style="color:var(--muted);font-size:1.05rem;margin-bottom:18px;">Sentuhan Karaoke Premium</p>
-        <div class="tv-lobby-mid">
-          <div class="tv-lobby-ad"><img id="tv-ad-img" src="" alt="" style="display:none;max-height:170px;border-radius:12px;margin-bottom:8px;" /><div id="tv-standby-promo" style="font-weight:800;color:var(--gold);font-size:1rem;">🎉 Selamat Datang!</div><div id="tv-standby-wifi" style="font-size:0.85rem;color:var(--cyan);margin-top:4px;">📶 Wi-Fi: VIP_KTV</div><div id="tv-standby-top" style="font-size:0.82rem;color:var(--muted);margin-top:10px;">Belum ada skor lagi.</div></div>
-          <div class="tv-lobby-enter"><div class="tv-masuk-pill" id="tv-masuk-btn">MASUK ▶<small>MULA BILA BAYAR / LAGU START</small></div><div id="tv-standby-qr" class="qr-box" style="margin-top:14px;"></div><div style="font-size:0.78rem;color:var(--cyan);font-weight:700;margin-top:6px;">IMBAS QR PILIH LAGU</div></div>
-        </div>
+        <div class="tv-lobby-mid"><div class="tv-lobby-ad"><img id="tv-ad-img" src="" alt="" style="display:none;max-height:170px;border-radius:12px;margin-bottom:8px;" /><div id="tv-standby-promo" style="font-weight:800;color:var(--gold);font-size:1rem;">🎉 Selamat Datang!</div><div id="tv-standby-wifi" style="font-size:0.85rem;color:var(--cyan);margin-top:4px;">📶 Wi-Fi: VIP_KTV</div><div id="tv-standby-top" style="font-size:0.82rem;color:var(--muted);margin-top:10px;">Belum ada skor lagi.</div></div><div class="tv-lobby-enter"><div class="tv-masuk-pill" id="tv-masuk-btn">MASUK ▶<small>MULA BILA BAYAR / LAGU START</small></div><div id="tv-standby-qr" class="qr-box" style="margin-top:14px;"></div><div style="font-size:0.78rem;color:var(--cyan);font-weight:700;margin-top:6px;">IMBAS QR PILIH LAGU</div></div></div>
       </div>
     </div>
 
@@ -496,94 +530,54 @@
     <div id="tv-bottom-mask" class="tv-mask-bottom"><div class="tv-corner-mask tv-corner-bl"><span>🎤 KTV LIVE</span></div><div class="tv-corner-mask tv-corner-br"><span>ChromeKTV</span></div><div class="tv-bottom-flex"><div id="tv-live-pill" class="tv-live-pill">⏱️ Tanpa Had • 🧾 RM 0.00</div><div class="tv-marquee-wrap"><div id="tv-marquee-text" class="tv-marquee-text">🎤 Selamat datang ke ChromeKTV PRO!</div></div></div></div>
   </div>
 
-  <!-- ================= 3. MOD TETAMU QR (SKIP VOTE + DEDIKASI + CHECK-IN) ================= -->
+  <!-- ================= 3. MOD TETAMU QR ================= -->
   <div id="remote-view" style="display: none;">
     <header class="kf-topbar"><div class="kf-top-left"><div class="crown-emblem sm">📱</div><strong class="gold-text">ChromeKTV Remote</strong><span id="rem-event-sub" class="status-pill">...</span></div><div class="kf-top-right"><span id="rem-room-timer" class="status-pill">⏱️</span><span id="rem-conn-pill" class="status-pill">🟡</span><button class="btn-sm" id="btn-rem-vip" onclick="unlockRemoteVip()">🔒 VIP</button></div></header>
     <div class="remote-shell">
-      <div class="remote-card">
-        <div class="box-title" style="margin:0;">🎤 Sedang Dimainkan</div>
-        <div id="rem-now-playing" style="font-weight:700;">Menunggu...</div>
-        <div id="rem-my-pos" style="font-size:0.82rem;color:var(--cyan);font-weight:600;"></div>
-        <div style="display:flex;gap:6px;padding-top:6px;border-top:1px dashed var(--border);">
-          <button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'👏'})">👏</button>
-          <button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'🔥'})">🔥</button>
-          <button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'❤️'})">❤️</button>
-          <button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'🎉'})">🎉</button>
-          <button class="btn-danger btn-sm" id="btn-rem-skip-vote" onclick="remVoteSkip()">⏭ Skip</button>
-        </div>
-        <div id="rem-vip-controls" class="controls-row" style="display:none;padding-top:6px;border-top:1px dashed var(--border);"><button class="btn-primary btn-sm" onclick="remSend({type:'VIP_CMD',action:'play'})">▶</button><button class="btn-sm" onclick="remSend({type:'VIP_CMD',action:'pause'})">⏸</button><button class="btn-success btn-sm" onclick="remSend({type:'VIP_NEXT'})">⏭</button><button class="btn-sm" onclick="remSend({type:'VIP_CMD',action:'mute'})">🔇</button></div>
-      </div>
+      <div class="remote-card"><div class="box-title" style="margin:0;">🎤 Sedang Dimainkan</div><div id="rem-now-playing" style="font-weight:700;">Menunggu...</div><div id="rem-my-pos" style="font-size:0.82rem;color:var(--cyan);font-weight:600;"></div><div style="display:flex;gap:6px;padding-top:6px;border-top:1px dashed var(--border);"><button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'👏'})">👏</button><button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'🔥'})">🔥</button><button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'❤️'})">❤️</button><button class="btn-sm" style="flex:1;justify-content:center;" onclick="remSend({type:'GUEST_REACT',emoji:'🎉'})">🎉</button><button class="btn-danger btn-sm" id="btn-rem-skip-vote" onclick="remVoteSkip()">⏭ Skip</button></div><div id="rem-vip-controls" class="controls-row" style="display:none;padding-top:6px;border-top:1px dashed var(--border);"><button class="btn-primary btn-sm" onclick="remSend({type:'VIP_CMD',action:'play'})">▶</button><button class="btn-sm" onclick="remSend({type:'VIP_CMD',action:'pause'})">⏸</button><button class="btn-success btn-sm" onclick="remSend({type:'VIP_NEXT'})">⏭</button><button class="btn-sm" onclick="remSend({type:'VIP_CMD',action:'mute'})">🔇</button></div></div>
       <div class="remote-card"><div class="box-title" style="margin:0;">👤 Nama, Dedikasi &amp; Minta Lagu</div><input type="text" id="rem-singer" placeholder="Nama anda (cth: Aiman)" oninput="onRemoteSingerInput(this.value)" /><input type="text" id="rem-dedicate" placeholder="💌 Dedikasi kepada (pilihan)" /><div class="input-row"><input type="text" id="rem-search-q" placeholder="Cari lagu / artis..." onkeydown="if(event.key==='Enter') remSearch()" /><button class="btn-primary btn-sm" onclick="remSearch()">Cari</button></div><div class="input-row"><input type="text" id="rem-url" placeholder="Atau tampal pautan YouTube..." /><button class="btn-cyan btn-sm" onclick="remAddUrl()">+ Queue</button></div><div id="rem-search-status" style="font-size:0.78rem;color:var(--muted);"></div><div id="rem-results" class="local-list" style="margin-top:0;"></div></div>
       <div class="remote-card"><div class="box-title" style="margin:0;">📝 Ucapan ke TV &amp; Check-In</div><div class="input-row"><input type="text" id="rem-marquee" maxlength="70" placeholder="Ucapan..." /><button class="btn-cyan btn-sm" onclick="remSendCheer()">Ucapan</button><button class="btn-gold btn-sm" onclick="remRegisterGuest()">✓ Check-In</button></div></div>
       <div class="remote-card"><div class="box-title" style="margin:0;">📜 Senarai Giliran (<span id="rem-q-count">0</span>)</div><div id="rem-queue" class="local-list" style="margin-top:0;"><div class="empty-msg">Senarai kosong.</div></div></div>
     </div>
   </div>
 
-  <!-- MODAL AKAUN ADMIN (SIGN IN, SIGN UP, FORGOT PASSWORD, 2FA) -->
-  <div id="auth-modal" class="modal-backdrop" style="z-index:240;">
-    <div class="modal">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <h3 id="auth-title">🔐 Log Masuk Akaun Admin</h3>
-        <button class="btn-sm" onclick="document.getElementById('auth-modal').classList.remove('open')">✕</button>
-      </div>
-      <div class="pill-group" style="margin-top:0;">
-        <button class="btn-sm btn-active" id="atab-login" onclick="switchAuthMode('login')">Sign In</button>
-        <button class="btn-sm" id="atab-signup" onclick="switchAuthMode('signup')">Sign Up</button>
-        <button class="btn-sm" id="atab-forgot" onclick="switchAuthMode('forgot')">Forgot Password</button>
-      </div>
-
-      <div id="auth-pane-login" style="display:flex;flex-direction:column;gap:8px;">
-        <input type="text" id="auth-user" placeholder="Nama Pengguna / Username" />
-        <input type="password" id="auth-pass" placeholder="Kata Laluan" />
-        <label style="display:flex;align-items:center;gap:7px;font-size:0.8rem;color:var(--muted);"><input type="checkbox" id="auth-remember" checked /> Remember Me (Kekal Log Masuk)</label>
-        <div id="auth-2fa-box" style="display:none;background:rgba(34,211,238,0.1);border:1px solid var(--cyan);padding:9px;border-radius:10px;">
-          <div style="font-size:0.78rem;margin-bottom:5px;">🛡️ <strong>Pengesahan 2-Faktor (2FA):</strong> Kod Anda: <strong id="auth-2fa-demo" style="color:var(--gold);"></strong></div>
-          <input type="text" id="auth-2fa-input" maxlength="6" placeholder="Masukkan 6-digit kod 2FA..." />
-        </div>
-        <button class="btn-primary" style="justify-content:center;" onclick="submitAdminLogin()">🔑 Sign In</button>
-      </div>
-
-      <div id="auth-pane-signup" style="display:none;flex-direction:column;gap:8px;">
-        <input type="text" id="reg-user" placeholder="Username Baharu" />
-        <input type="text" id="reg-name" placeholder="Nama Paparan (cth: Pengurus Ali)" />
-        <input type="password" id="reg-pass" placeholder="Kata Laluan" />
-        <select id="reg-role"><option value="Host">Peranan: Host</option><option value="Cashier">Peranan: Cashier</option><option value="Super Admin">Peranan: Super Admin</option></select>
-        <input type="text" id="reg-code" placeholder="Kod Pendaftaran Super Admin (Lalai: CHROME-SUPER-2026)" />
-        <button class="btn-cyan" style="justify-content:center;" onclick="submitAdminSignup()">📝 Daftar Akaun</button>
-      </div>
-
-      <div id="auth-pane-forgot" style="display:none;flex-direction:column;gap:8px;">
-        <input type="text" id="fp-user" placeholder="Username Akaun" />
-        <input type="text" id="fp-code" placeholder="Kod Super Admin (CHROME-SUPER-2026)" />
-        <input type="password" id="fp-newpass" placeholder="Kata Laluan Baharu" />
-        <button class="btn-gold" style="justify-content:center;" onclick="submitForgotPassword()">🔄 Tetapkan Semula Kata Laluan</button>
-      </div>
-    </div>
+  <!-- SHUTDOWN SCREEN -->
+  <div id="shutdown-screen" class="shutdown-screen">
+    <div style="font-size:4rem;">⏻</div>
+    <h2>ChromeKTV Pro Dimatikan dengan Selamat</h2>
+    <p style="color:var(--muted);">Semua sesi &amp; data anda telah disimpan secara automatik.</p>
+    <button class="btn-primary" onclick="location.reload()">🔌 Hidupkan Semula</button>
   </div>
 
-  <!-- MODALS LAIN -->
+  <!-- MODALS -->
+  <div id="auth-modal" class="modal-backdrop" style="z-index:240;"><div class="modal"><div style="display:flex;justify-content:space-between;align-items:center;"><h3 id="auth-title">🔐 Log Masuk Akaun Admin</h3><button class="btn-sm" onclick="document.getElementById('auth-modal').classList.remove('open')">✕</button></div><div class="pill-group" style="margin-top:0;"><button class="btn-sm btn-active" id="atab-login" onclick="switchAuthMode('login')">Sign In</button><button class="btn-sm" id="atab-signup" onclick="switchAuthMode('signup')">Sign Up</button><button class="btn-sm" id="atab-forgot" onclick="switchAuthMode('forgot')">Forgot Password</button></div><div id="auth-pane-login" style="display:flex;flex-direction:column;gap:8px;"><input type="text" id="auth-user" placeholder="Username (lalai: admin)" /><input type="password" id="auth-pass" placeholder="Kata Laluan (lalai: 1234)" /><label style="display:flex;align-items:center;gap:7px;font-size:0.8rem;color:var(--muted);"><input type="checkbox" id="auth-remember" checked /> Remember Me</label><div id="auth-2fa-box" style="display:none;background:rgba(34,211,238,0.1);border:1px solid var(--cyan);padding:9px;border-radius:10px;"><div style="font-size:0.78rem;margin-bottom:5px;">🛡️ Kod 2FA: <strong id="auth-2fa-demo" style="color:var(--gold);"></strong></div><input type="text" id="auth-2fa-input" maxlength="6" placeholder="Masukkan 6-digit..." /></div><button class="btn-primary" style="justify-content:center;" onclick="submitAdminLogin()">🔑 Sign In</button></div><div id="auth-pane-signup" style="display:none;flex-direction:column;gap:8px;"><input type="text" id="reg-user" placeholder="Username Baharu" /><input type="text" id="reg-name" placeholder="Nama Paparan" /><input type="password" id="reg-pass" placeholder="Kata Laluan" /><select id="reg-role"><option value="Host">Host</option><option value="Cashier">Cashier</option><option value="Super Admin">Super Admin</option></select><input type="text" id="reg-code" placeholder="Kod Super Admin (CHROME-SUPER-2026)" /><button class="btn-cyan" style="justify-content:center;" onclick="submitAdminSignup()">📝 Daftar</button></div><div id="auth-pane-forgot" style="display:none;flex-direction:column;gap:8px;"><input type="text" id="fp-user" placeholder="Username" /><input type="text" id="fp-code" placeholder="Kod Super Admin (CHROME-SUPER-2026)" /><input type="password" id="fp-newpass" placeholder="Kata Laluan Baharu" /><button class="btn-gold" style="justify-content:center;" onclick="submitForgotPassword()">🔄 Reset</button></div></div></div>
+  <div id="help-modal" class="modal-backdrop"><div class="modal"><h3>❓ Help &amp; Support — ChromeKTV Pro v10.2</h3><p><strong>1. Pintasan Papan Kekunci:</strong> Space (Play/Pause), N (Next), M (Mute), T (Sorok Ticker), P (PA Talkover), ↑/↓ (Volume), 1–4 (SFX).</p><p><strong>2. Akaun Admin Lalai:</strong> Username <code>admin</code>, Kata Laluan <code>1234</code>, Kod Daftar Super Admin <code>CHROME-SUPER-2026</code>.</p><p><strong>3. Sambungan TV:</strong> Guna kabel HDMI Dual-Screen atau pautan Wireless Google TV di butang 📺 TV.</p><button class="btn-primary" onclick="document.getElementById('help-modal').classList.remove('open')">Tutup</button></div></div>
   <div id="duitnow-modal" class="modal-backdrop"><div class="modal" style="text-align:center;"><div style="font-size:0.72rem;background:rgba(244,63,94,0.2);color:#fda4af;padding:4px 10px;border-radius:99px;align-self:center;font-weight:700;">BAYAR &amp; AUTO-MULA BILIK</div><h3>💳 Pembayaran QR DuitNow</h3><div id="dn-room-info" style="font-size:0.85rem;color:var(--muted);"></div><div id="dn-amount" style="font-size:2rem;font-weight:900;color:var(--gold);">RM 0.00</div><div id="dn-qr-wrap" class="qr-box" style="border:4px solid #ed2c67;"></div><div id="dn-member-redeem" style="display:none;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.4);padding:8px;border-radius:10px;font-size:0.8rem;"></div><label class="btn-sm" style="cursor:pointer;margin:0 auto;background:var(--surface);border:1px solid var(--border);">📷 Muat Naik Gambar DuitNow QR<input type="file" accept="image/*" hidden onchange="uploadShopDuitNowQr(this.files[0])" /></label><div style="display:flex;gap:8px;justify-content:center;"><button class="btn-success" onclick="confirmDuitNowPayment()">✅ Sahkan &amp; Buka Bilik</button><button onclick="document.getElementById('duitnow-modal').classList.remove('open')">Tutup</button></div></div></div>
   <div id="tv-connect-modal" class="modal-backdrop"><div class="modal" style="text-align:center;"><h3>📺 Sambung Google TV</h3><button class="btn-cyan" style="justify-content:center;" onclick="document.getElementById('tv-connect-modal').classList.remove('open'); openTvScreen();">🖥️ Buka Skrin TV (HDMI Dual-Screen)</button><hr style="border-color:var(--border);opacity:0.4;" /><p><strong>Tanpa Kabel (Pelayar Google TV):</strong></p><div id="tv-link-qr" class="qr-box"></div><div id="tv-wireless-url" style="font-size:0.73rem;color:var(--cyan);word-break:break-all;"></div><div style="display:flex;gap:8px;justify-content:center;"><button class="btn-primary btn-sm" onclick="copyTvWirelessLink()">📋 Salin Link</button><button class="btn-sm" onclick="document.getElementById('tv-connect-modal').classList.remove('open')">Tutup</button></div></div></div>
   <div id="qr-modal" class="modal-backdrop"><div class="modal" style="text-align:center;"><h3>📱 Kod QR Pelanggan Bilik Ini</h3><p>Imbas untuk pesan lagu, undi skip, dedikasi, daftar hadir, atau buka Mod VIP.</p><div id="qr-container" class="qr-box"></div><div id="qr-link-text" style="font-size:0.74rem;color:var(--cyan);word-break:break-all;"></div><div style="display:flex;gap:8px;justify-content:center;"><button class="btn-cyan btn-sm" onclick="copyRemoteLink()">📋 Salin Link</button><button class="btn-sm" onclick="document.getElementById('qr-modal').classList.remove('open')">Tutup</button></div></div></div>
-  <div id="settings-modal" class="modal-backdrop"><div class="modal"><h3>⚙️ Tetapan Sistem &amp; PIN Admin</h3><p><strong>YouTube API Key:</strong> Tetap dalam kod (isi jika mahu ganti).</p><input type="password" id="api-key-input" placeholder="Ganti YouTube API Key..." /><p><strong>Tukar PIN Bilik/Admin:</strong> (Lalai: <code>1234</code>)</p><input type="password" id="new-pin-input" maxlength="6" placeholder="PIN baharu (4-6 digit)..." /><div class="input-row"><button class="btn-sm" onclick="toggleScoreSetting()" id="btn-score-set">🏆 Skor KTV: ON</button><button class="btn-sm" onclick="returnToOpeningMenu()">🚪 Menu Opening</button></div><div style="display:flex;justify-content:flex-end;gap:8px;"><button onclick="document.getElementById('settings-modal').classList.remove('open')">Batal</button><button class="btn-primary" onclick="saveHostSettings()">Simpan</button></div></div></div>
-  <div id="pin-modal" class="modal-backdrop" style="z-index:260;"><div class="modal" style="text-align:center;max-width:340px;"><h3 id="pin-modal-title">🔒 Masukkan PIN Admin</h3><p id="pin-modal-desc">Lindungi kawalan &amp; tetapan hos.</p><div id="pin-dots" class="pin-dots">----</div><div class="pin-pad"><button onclick="pinKey('1')">1</button><button onclick="pinKey('2')">2</button><button onclick="pinKey('3')">3</button><button onclick="pinKey('4')">4</button><button onclick="pinKey('5')">5</button><button onclick="pinKey('6')">6</button><button onclick="pinKey('7')">7</button><button onclick="pinKey('8')">8</button><button onclick="pinKey('9')">9</button><button class="btn-danger" onclick="pinClear()">C</button><button onclick="pinKey('0')">0</button><button class="btn-success" onclick="pinSubmit()">OK</button></div><button id="pin-cancel-btn" class="btn-sm" style="margin:0 auto;" onclick="closePinModal()">Batal</button></div></div>
+  <div id="settings-modal" class="modal-backdrop"><div class="modal"><h3>⚙️ Tetapan Pantas &amp; PIN</h3><p><strong>YouTube API Key:</strong> Tetap dalam kod (isi jika mahu ganti).</p><input type="password" id="api-key-input" placeholder="Ganti YouTube API Key..." /><p><strong>Tukar PIN Bilik:</strong> (Lalai: <code>1234</code>)</p><input type="password" id="new-pin-input" maxlength="6" placeholder="PIN baharu (4-6 digit)..." /><div class="input-row"><button class="btn-sm" onclick="toggleScoreSetting()" id="btn-score-set">🏆 Skor KTV: ON</button><button class="btn-sm" onclick="returnToOpeningMenu()">🚪 Menu Opening</button></div><div style="display:flex;justify-content:flex-end;gap:8px;"><button onclick="document.getElementById('settings-modal').classList.remove('open')">Batal</button><button class="btn-primary" onclick="saveHostSettings()">Simpan</button></div></div></div>
+  <div id="pin-modal" class="modal-backdrop" style="z-index:260;"><div class="modal" style="text-align:center;max-width:340px;"><h3 id="pin-modal-title">🔒 Masukkan PIN</h3><p id="pin-modal-desc">Lindungi kawalan &amp; tetapan hos.</p><div id="pin-dots" class="pin-dots">----</div><div class="pin-pad"><button onclick="pinKey('1')">1</button><button onclick="pinKey('2')">2</button><button onclick="pinKey('3')">3</button><button onclick="pinKey('4')">4</button><button onclick="pinKey('5')">5</button><button onclick="pinKey('6')">6</button><button onclick="pinKey('7')">7</button><button onclick="pinKey('8')">8</button><button onclick="pinKey('9')">9</button><button class="btn-danger" onclick="pinClear()">C</button><button onclick="pinKey('0')">0</button><button class="btn-success" onclick="pinSubmit()">OK</button></div><button id="pin-cancel-btn" class="btn-sm" style="margin:0 auto;" onclick="closePinModal()">Batal</button></div></div>
   <div id="toast" class="toast"></div>
 
   <script>
+    var tabHistory = ['yt'], currentTabId = 'yt';
     function finishBootSplash() {
       var bs = document.getElementById('boot-splash');
-      if (bs && !bs.classList.contains('hide')) {
-        bs.classList.add('hide');
-        setTimeout(function() { bs.style.display = 'none'; }, 350);
-      }
+      if (bs && !bs.classList.contains('hide')) { bs.classList.add('hide'); setTimeout(function(){ bs.style.display='none'; }, 350); }
       var osp = document.getElementById('opening-splash');
       if (osp && !window.__ktvSkipLauncher) osp.style.display = 'flex';
     }
-    function kfSwitchTab(id, btn) {
+    function kfSwitchTab(id, btn, pushHist) {
+      if (pushHist !== false && currentTabId !== id) tabHistory.push(id);
+      currentTabId = id;
       document.querySelectorAll('.nav-item').forEach(function(b){ b.classList.remove('active'); });
       if (btn) btn.classList.add('active');
       document.querySelectorAll('.tab-pane').forEach(function(p){ p.classList.remove('active'); });
       var t = document.getElementById('tab-' + id); if (t) t.classList.add('active');
+    }
+    function navBack() {
+      if (tabHistory.length > 1) { tabHistory.pop(); kfSwitchTab(tabHistory[tabHistory.length - 1], null, false); }
+      else returnToOpeningMenu();
     }
     function uiSwitchRightList(mode, btn) {
       document.querySelectorAll('.rsub-btn').forEach(function(b){ b.classList.remove('active'); });
@@ -593,15 +587,16 @@
       document.getElementById('rpane-hist').style.display = mode === 'hist' ? 'flex' : 'none';
     }
     setTimeout(function() {
-      if (!window.__ktvBooted || !window.__ktvEnterpriseReady || !window.__ktvMajlisReady) {
+      if (!window.__ktvBooted || !window.__ktvEnterpriseReady || !window.__ktvMajlisReady || !window.__ktv102Ready) {
         var el = document.getElementById('splash-err');
-        if (el) el.textContent = '⚠️ Pastikan semua 6 fail (sw.js, index.html, style.css, majlis.js, enterprise.js, app.js) dikemaskini di GitHub & tekan Ctrl+Shift+R.';
+        if (el) el.textContent = '⚠️ Pastikan semua fail (sw.js, index.html, style.css, v102_features.js, majlis.js, enterprise.js, app.js) dikemaskini di GitHub & tekan Ctrl+Shift+R.';
       }
     }, 5000);
   </script>
   <script src="app.js" defer></script>
   <script src="enterprise.js" defer></script>
   <script src="majlis.js" defer></script>
+  <script src="v102_features.js" defer></script>
   <script src="https://www.youtube.com/iframe_api" async></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1/dist/peerjs.min.js" async></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" async></script>

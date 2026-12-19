@@ -59,6 +59,7 @@ function initEnterpriseModule() {
   renderRoomSelector(); renderMultiRoomGrid(); renderMembers(); renderAdminDashboard(); renderRecommendations();
   updateAuthUI(); renderLoginActivityLogs(); renderSystemHealth();
   if (typeof initMajlisModule === 'function') initMajlisModule();
+  if (typeof initV102Module === 'function') initV102Module();
   if (document.getElementById('db-count')) document.getElementById('db-count').textContent = songDb.length;
   document.getElementById('btn-fair-queue')?.classList.toggle('btn-active', fairQueueMode);
   if (document.getElementById('sel-auto-logout')) document.getElementById('sel-auto-logout').value = String(autoLogoutMins);
@@ -67,7 +68,13 @@ function initEnterpriseModule() {
   if (document.getElementById('inp-shop-promo')) document.getElementById('inp-shop-promo').value = shopPromo;
   updateAutoBgmBtn(); setEqPreset(eqPreset, true);
   updateNetworkStatus(); checkLowInternet(); populateMicDevices();
-  try { navigator.mediaDevices?.addEventListener?.('devicechange', () => { populateMicDevices(); showToast('🔌 Peranti audio/mikrofon dikemas kini!'); }); } catch {}
+  try {
+    navigator.mediaDevices?.addEventListener?.('devicechange', () => {
+      populateMicDevices();
+      if (typeof populateAudioOutputs === 'function') populateAudioOutputs();
+      showToast('🔌 Peranti audio/mikrofon dikemas kini!');
+    });
+  } catch {}
   window.addEventListener('online', () => { updateNetworkStatus(); checkLowInternet(); renderSystemHealth(); });
   window.addEventListener('offline', () => { updateNetworkStatus(); renderSystemHealth(); });
   ['click','keydown'].forEach(ev => document.addEventListener(ev, () => lastAdminActivityMs = Date.now()));
@@ -75,9 +82,7 @@ function initEnterpriseModule() {
   setInterval(() => {
     saveCurrentRoomSnapshot(); renderSystemHealth();
     safeStorage.set('ktv_autobackup_v10', buildBackupString());
-    if (currentAdmin && autoLogoutMins > 0 && (Date.now() - lastAdminActivityMs) >= autoLogoutMins * 60000) {
-      logoutAdmin(true);
-    }
+    if (currentAdmin && autoLogoutMins > 0 && (Date.now() - lastAdminActivityMs) >= autoLogoutMins * 60000) logoutAdmin(true);
   }, 30000);
 }
 
@@ -94,10 +99,11 @@ function checkLowInternet() {
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     const isSlow = navigator.onLine && conn && (['slow-2g','2g'].includes(conn.effectiveType) || (conn.downlink > 0 && conn.downlink < 1.2));
     b.style.display = isSlow ? 'flex' : 'none';
+    if (isSlow && typeof recordNotification === 'function') recordNotification('⚠️ Sambungan internet perlahan dikesan.');
   } catch {}
 }
 
-// ==================== ADMIN ACCOUNT SYSTEM (LOGIN, SIGNUP, 2FA, RBAC, LOGS) ====================
+// ==================== ADMIN ACCOUNT SYSTEM ====================
 function openAuthModal(mode = 'login') {
   switchAuthMode(mode);
   document.getElementById('auth-2fa-box').style.display = 'none'; pending2faAdmin = null;
@@ -148,28 +154,26 @@ function submitAdminSignup() {
   const u = document.getElementById('reg-user').value.trim(), nm = document.getElementById('reg-name').value.trim();
   const p = document.getElementById('reg-pass').value, role = document.getElementById('reg-role').value;
   const code = document.getElementById('reg-code').value.trim();
-  if (!u || !nm || !p) return showToast('Lengkapkan semua maklumat pendaftaran!');
-  if (code !== superRegCode) return showToast('❌ Kod Pendaftaran Super Admin tidak sah!');
+  if (!u || !nm || !p) return showToast('Lengkapkan semua maklumat!');
+  if (code !== superRegCode) return showToast('❌ Kod Pendaftaran Super Admin salah!');
   if (admins.some(a => a.user.toLowerCase() === u.toLowerCase())) return showToast('⚠️ Username sudah wujud!');
   const acc = { user: u, name: nm, pass: p, role, twoFa: false };
   admins.push(acc); safeStorage.set('ktv_admins_v101', JSON.stringify(admins));
-  logAuthEvent(u, role, 'PENDAFTARAN AKAUN BAHARU');
-  completeAdminSignIn(acc);
+  logAuthEvent(u, role, 'PENDAFTARAN AKAUN'); completeAdminSignIn(acc);
 }
 function submitForgotPassword() {
   const u = document.getElementById('fp-user').value.trim(), code = document.getElementById('fp-code').value.trim(), np = document.getElementById('fp-newpass').value;
   if (code !== superRegCode) return showToast('❌ Kod Super Admin salah!');
   const acc = admins.find(a => a.user.toLowerCase() === u.toLowerCase());
   if (!acc) return showToast('❌ Akaun tidak ditemui!');
-  if (!np || np.length < 4) return showToast('Kata laluan baharu minimum 4 aksara!');
+  if (!np || np.length < 4) return showToast('Kata laluan minimum 4 aksara!');
   acc.pass = np; safeStorage.set('ktv_admins_v101', JSON.stringify(admins));
-  logAuthEvent(acc.user, acc.role, 'TETAPAN SEMULA KATA LALUAN');
-  switchAuthMode('login'); showToast('✅ Kata laluan berjaya ditukar! Sila log masuk.');
+  logAuthEvent(acc.user, acc.role, 'RESET KATA LALUAN'); switchAuthMode('login'); showToast('✅ Kata laluan berjaya ditukar!');
 }
 function logoutAdmin(isIdle = false) {
   if (currentAdmin) logAuthEvent(currentAdmin.user, currentAdmin.role, isIdle ? 'AUTO-LOGOUT (IDLE)' : 'LOG KELUAR');
   currentAdmin = null; safeStorage.set('ktv_auth_session_v101', ''); try { sessionStorage.removeItem('ktv_auth_ss'); } catch {}
-  updateAuthUI(); showToast(isIdle ? '⏱️ Sesi Admin tamat automatik (Idle).' : '🚪 Anda telah log keluar.');
+  updateAuthUI(); showToast(isIdle ? '⏱️ Sesi Admin tamat automatik.' : '🚪 Anda telah log keluar.');
 }
 function toggleCurrentAdmin2FA() {
   if (!currentAdmin) return openAuthModal('login');
@@ -177,14 +181,14 @@ function toggleCurrentAdmin2FA() {
   acc.twoFa = !acc.twoFa; currentAdmin.twoFa = acc.twoFa;
   safeStorage.set('ktv_admins_v101', JSON.stringify(admins));
   if (safeStorage.get('ktv_auth_session_v101','')) safeStorage.set('ktv_auth_session_v101', JSON.stringify(currentAdmin));
-  updateAuthUI(); showToast(`🛡️ 2FA kini ${acc.twoFa ? 'AKTIF' : 'DIMATIKAN'}`);
+  updateAuthUI(); showToast(`🛡️ 2FA kini ${acc.twoFa ? 'AKTIF' : 'OFF'}`);
 }
 function changeSuperAdminCode() {
-  if (!currentAdmin || currentAdmin.role !== 'Super Admin') return showToast('⛔ Hanya Super Admin boleh tukar kod pendaftaran!');
-  const nc = prompt('Masukkan Kod Pendaftaran Super Admin baharu:', superRegCode);
+  if (!currentAdmin || currentAdmin.role !== 'Super Admin') return showToast('⛔ Hanya Super Admin boleh tukar kod!');
+  const nc = prompt('Masukkan Kod Super Admin baharu:', superRegCode);
   if (nc && nc.trim().length >= 6) { superRegCode = nc.trim(); safeStorage.set('ktv_super_code_v101', superRegCode); showToast('🗝️ Kod Super Admin dikemaskini!'); }
 }
-function setAutoLogoutMins(m) { autoLogoutMins = Number(m); safeStorage.set('ktv_autologout_m', String(m)); showToast(m > 0 ? `⏱️ Auto-Logout: ${m} minit` : '⏱️ Auto-Logout dimatikan'); }
+function setAutoLogoutMins(m) { autoLogoutMins = Number(m); safeStorage.set('ktv_autologout_m', String(m)); showToast(m > 0 ? `⏱️ Auto-Logout: ${m}m` : '⏱️ Auto-Logout dimatikan'); }
 function requireRole(minRole, fn) {
   if (!currentAdmin) { showToast(`🔐 Sila log masuk (${minRole}) dahulu!`); openAuthModal('login'); return; }
   if (currentAdmin.role !== 'Super Admin' && currentAdmin.role !== minRole) return showToast(`⛔ Akses disekat! Perlukan peranan ${minRole}.`);
@@ -196,7 +200,7 @@ function updateAuthUI() {
   if (currentAdmin) {
     if (op) { op.textContent = `👤 ${currentAdmin.name} (${currentAdmin.role})`; op.className = 'top-chip ok'; }
     if (hb) { hb.textContent = `👤 ${currentAdmin.name}`; hb.classList.add('btn-active'); }
-    if (card) card.innerHTML = `Log masuk sebagai: <strong>${escapeHtml(currentAdmin.name)}</strong> (@${escapeHtml(currentAdmin.user)}) • Peranan: <span class="status-pill online">${currentAdmin.role}</span>`;
+    if (card) card.innerHTML = `Log masuk: <strong>${escapeHtml(currentAdmin.name)}</strong> (@${escapeHtml(currentAdmin.user)}) • <span class="status-pill online">${currentAdmin.role}</span>`;
     if (b2) { b2.textContent = `🛡️ 2FA: ${currentAdmin.twoFa ? 'ON' : 'OFF'}`; b2.classList.toggle('btn-active', !!currentAdmin.twoFa); }
   } else {
     if (op) { op.textContent = '👤 Belum Log Masuk'; op.className = 'top-chip'; }
@@ -362,12 +366,17 @@ function addSongsToDatabase(items) {
   let changed = false;
   (items || []).forEach(it => {
     if (!songDb.some(x => (x.videoId && x.videoId === it.videoId) || x.title.toLowerCase() === it.title.toLowerCase())) {
-      songDb.unshift({ source: it.source || 'youtube', videoId: it.videoId || '', title: it.title, channel: it.channel || '', thumb: it.thumb || '', durSec: it.durSec || 240, genre: searchFilter || 'asal' });
+      songDb.unshift({ source: it.source || 'youtube', videoId: it.videoId || '', title: it.title, channel: it.channel || '', thumb: it.thumb || '', durSec: it.durSec || 240, genre: searchFilter || 'asal', lang: document.getElementById('sel-search-lang')?.value || '' });
       changed = true;
     }
   });
   if (songDb.length > 1500) songDb = songDb.slice(0, 1500);
-  if (changed) { safeStorage.set('ktv_song_db_v10', JSON.stringify(songDb)); const el = document.getElementById('db-count'); if (el) el.textContent = songDb.length; renderRecommendations(); }
+  if (changed) {
+    safeStorage.set('ktv_song_db_v10', JSON.stringify(songDb));
+    const el = document.getElementById('db-count'); if (el) el.textContent = songDb.length;
+    renderRecommendations();
+    if (typeof updateLibraryStats === 'function') updateLibraryStats();
+  }
 }
 function searchSongDatabase() {
   const q = document.getElementById('search-input').value.trim().toLowerCase();
@@ -507,7 +516,7 @@ function renderAdminDashboard() {
 }
 function clearAdminSales() { salesLog = []; safeStorage.set('ktv_sales_v10', '[]'); renderAdminDashboard(); showToast('🗑️ Rekod jualan dipadam.'); }
 
-// ==================== MIC 1 & 2, DELAY CALIBRATION, NOISE REDUCTION, VOCAL ENHANCE & RECORDING ====================
+// ==================== MIC 1 & 2, DELAY CALIBRATION, NOISE REDUCTION & RECORDING ====================
 async function populateMicDevices() {
   try {
     if (!navigator.mediaDevices?.enumerateDevices) return;
@@ -566,8 +575,12 @@ async function toggleMicStudio() {
     micDelayNode.connect(echoDelay); echoDelay.connect(echoFb); echoFb.connect(echoDelay); echoDelay.connect(echoWet); echoWet.connect(micGain);
     micDelayNode.connect(revNode); revNode.connect(revWet); revWet.connect(micGain);
     micGain.connect(micCtx.destination); micGain.connect(recDest);
-    updateMicDsp(); populateMicDevices(); renderSystemHealth();
-    b1?.classList.add('btn-active'); b2?.classList.add('btn-active'); showToast('🎙️ Studio Mic (DSP + Noise Reduction) Aktif!');
+    updateMicDsp(); populateMicDevices();
+    if (typeof populateAudioOutputs === 'function') populateAudioOutputs();
+    const lat = Math.round(((micCtx.baseLatency || 0.01) + (micCtx.outputLatency || 0.01)) * 1000);
+    if (document.getElementById('audio-latency-pill')) document.getElementById('audio-latency-pill').textContent = `Latency: ~${lat}ms`;
+    renderSystemHealth();
+    b1?.classList.add('btn-active'); b2?.classList.add('btn-active'); showToast(`🎙️ Studio Mic Aktif! (~${lat}ms)`);
   } catch { showToast('❌ Izin mikrofon ditolak atau tiada mic.'); }
 }
 
@@ -628,7 +641,7 @@ async function toggleVoiceRecording() {
 }
 
 // ==================== BACKUP & SERVICE WORKER ====================
-function buildBackupString() { saveCurrentRoomSnapshot(); return JSON.stringify({ v:'10.1', date:new Date().toISOString(), rooms, songDb, members, salesLog, favorites, leaderboard }, null, 2); }
+function buildBackupString() { saveCurrentRoomSnapshot(); return JSON.stringify({ v:'10.2', date:new Date().toISOString(), rooms, songDb, members, salesLog, favorites, leaderboard }, null, 2); }
 function exportFullBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buildBackupString()], { type: 'application/json' })); a.download = `ChromeKTV_Backup_${new Date().toISOString().slice(0,10)}.json`; a.click(); }
 function restoreFullBackup(file) {
   if (!file) return; const r = new FileReader();
@@ -649,7 +662,7 @@ function initServiceWorker() {
   const st = document.getElementById('sw-update-status');
   if (!('serviceWorker' in navigator) || !IS_HTTP) { if (st) st.textContent = 'SW: Perlukan HTTPS'; return; }
   navigator.serviceWorker.register('./sw.js').then(reg => {
-    swReg = reg; if (st) st.textContent = 'Status Offline/SW: Aktif (v10.1)'; renderSystemHealth();
+    swReg = reg; if (st) st.textContent = 'Status Offline/SW: Aktif (v10.2)'; renderSystemHealth();
     reg.addEventListener('updatefound', () => {
       const nw = reg.installing;
       nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) { if (st) st.innerHTML = '🆕 Kemas kini tersedia!'; showToast('🆕 Kemas kini tersedia — Muat semula halaman!'); } });
